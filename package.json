@@ -5,10 +5,13 @@
   "description": "Vertical cartoon short: Don't tip in Japan (three.js frames rendered in headless Chrome, 1080x1920 @ 30 fps)",
   "type": "module",
   "scripts": {
+    "start": "node run.mjs",
+    "bench": "node run.mjs --bench",
+    "watch": "node dashboard.mjs . 8765 --lan",
     "test-frame": "node render.mjs frames 0",
-    "render": "node render.mjs frames 0-1147",
-    "render:resume": "RESUME=1 node render.mjs frames 0-1147",
-    "dashboard": "python3 dashboard.py . 8765"
+    "render": "node render.mjs frames 0-1147"
   },
-  "dependencies": { "playwright": "^1.48.0" }
+  "dependencies": {
+    "playwright": "^1.48.0"
+  }
 }

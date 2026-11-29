@@ -3,40 +3,48 @@
 Flat 2D bean-head characters in an inked 3D Tokyo street, drawn with three.js in headless Chrome. Every frame is a pure
 function of its frame number, so frames can be rendered on any machine, in any order, in parallel.
 
-## Clone and render
+## Render it on a new laptop (one command)
+Install once: **Node 18+**, **Google Chrome**, **ffmpeg** (Windows: `winget install ffmpeg` · macOS: `brew install ffmpeg` · Linux: `sudo apt install ffmpeg`).
 ```bash
-git clone <your-repo-url> japan-tipping && cd japan-tipping
-npm install                      # installs playwright only (uses your installed Chrome)
-npm run test-frame               # renders frames/f0000.jpg (about 10 s on CPU)
-npm run render                   # all 1148 frames  (resume after a stop:  npm run render:resume)
-bash finish.sh "Japan Tipping"   # -> out/Japan-Tipping.mp4  (needs ffmpeg; on Windows use Git Bash or WSL)
+git clone https://github.com/Sujal-das-00/videos.git japan-tipping
+cd japan-tipping
+node run.mjs            # same as: npm start
 ```
-Needs: Node 18+, Google Chrome (or `npx playwright install chromium`), ffmpeg. No Python needed to render.
-If Chrome is somewhere unusual: `CHROME="/path/to/chrome" npm run render`.
+That one command checks the laptop, installs what is missing, renders all 1148 frames on all CPU cores, opens a **live monitor**
+in your browser and, at the end, encodes `out/Japan-Tipping.mp4` (with a frozen/black-frame check and loudness check).
 
-## Faster: a laptop with a GPU
-`GPU=1 npm run render` uses the GPU instead of software WebGL (often 5–20× faster). Render all frames on that one machine
-so GPU/CPU differences can't show as a flicker between frames.
+* **Live speed in the terminal:** a progress line with %, s/frame, frames/min, ETA and elapsed.
+* **Live speed in the browser:** http://localhost:8765 — progress per shot, s/frame chart, newest frame, and a 30 fps playback of what is rendered so far.
+* **Watch from your phone / another laptop** on the same Wi-Fi: `node run.mjs --lan` prints an address like `http://192.168.1.23:8765`.
+* **Stopped or crashed?** Run the same command again; finished frames are kept.
 
-## Split between two machines (CPU-only)
+### Make it faster
+| command | what it does |
+|---|---|
+| `node run.mjs --bench` | times one frame on CPU vs GPU so you can pick |
+| `node run.mjs --gpu` | use the GPU (often 5–20× faster than CPU) |
+| `node run.mjs --workers 3` | more parallel Chrome renderers (default is auto from cores + RAM; ~2.5 GB RAM each) |
+
+### Other options
+`--no-encode` frames only · `--encode-only` just make the MP4 from `frames/` · `--title "Name"` · `--no-open` · `--port N` · `--dry` check only.
+If Chrome is somewhere unusual: `CHROME="/path/to/chrome" node run.mjs`.
+
+## Split between two laptops
 ```bash
-node render.mjs frames 0-573        # machine A
-node render.mjs frames 574-1147     # machine B
+node render.mjs frames 0-573        # laptop A
+node render.mjs frames 574-1147     # laptop B
 ```
-Copy every `fNNNN.jpg` into one `frames/` folder (1148 files, f0000…f1147) — zip them, or use a GitHub Release / cloud drive
-(frames are not committed), then run `finish.sh`.
-
-## Watch progress
-`python3 dashboard.py . 8765` → http://localhost:8765 (s/frame, ETA, live preview).
+Copy every `fNNNN.jpg` into one `frames/` folder (zip them, or use a GitHub Release / cloud drive — frames are not committed), then `node run.mjs --encode-only`.
 
 ## What is in the repo
 | path | what |
 |---|---|
+| `run.mjs` | the one-command runner (checks, parallel render, monitor, encode) |
+| `dashboard.mjs` | live monitor (also `npm run watch`) |
 | `web/` | engine (`main.js`), the Tokyo world, cast (`roman.js` → `toon.js`), shot plan + cameras (`story.js`), painters, vendored three.js r160 |
 | `voice.mp3`, `script.txt` | ElevenLabs narration (never edited) and its text |
 | `mix_raw.wav` | finished sound mix (voice + music + SFX at −6 dB vs voice); rebuild with `python3 audio.py && python3 mix.py voice.mp3 music.wav sfx.wav` (needs numpy) |
-| `audio.py`, `mix.py` | synthesized music/SFX cue table and the level-locking mixer |
-| `render.mjs`, `finish.sh` | frame renderer and final encode + QA |
+| `render.mjs`, `finish.sh` | single-process frame renderer; `finish.sh` is the old bash encoder (run.mjs does the same in Node) |
 | `thumb.py`, `out/thumbnail.png` | thumbnail composer and result (frame 5000 is the thumbnail still, not part of the video) |
 | `PLAN.md` | shot table and what the reference videos taught |
 
