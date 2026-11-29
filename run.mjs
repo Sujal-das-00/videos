@@ -43,11 +43,11 @@ console.log(`${C.g('✓')} browser: ${chrome || 'Playwright Chromium'} · ffmpeg
 // ---------- helpers ----------
 const renderChunk = (a, b, id) => new Promise((resolve) => {
   const p = spawn(process.execPath, ['render.mjs', FR, `${a}-${b}`, '1', '0.95'], { env: { ...process.env, RESUME: '1', ...(GPU ? { GPU: '1' } : {}) }, stdio: ['ignore', 'pipe', 'pipe'] });
-  let err = ''; const onData = (d) => { for (const l of String(d).split('\n')) if (/^ERR|page error|Error:/.test(l)) err += l + '\n'; };
+  let err = ''; const onData = (d) => { for (const l of String(d).split('\n')) { if (/^ERR|page error|Error:/.test(l)) err += l + '\n'; const m = /^renderer: (.*)/.exec(l); if (m && !rendererShown) { rendererShown = true; const soft = /swiftshader|llvmpipe|software/i.test(m[1]); console.log(`\n  WebGL renderer: ${m[1]} ${soft ? (GPU ? C.y('<- still software! the GPU is not being used (see README: GPU troubleshooting)') : C.d('(software = CPU)')) : C.g('<- real GPU')}`); } } };
   p.stdout.on('data', onData); p.stderr.on('data', onData); children.add(p);
   p.on('close', (code) => { children.delete(p); resolve({ code, err }); });
 });
-const children = new Set();
+const children = new Set(); let rendererShown = false;
 const cleanup = () => { for (const c of children) try { c.kill(); } catch {} try { fs.unlinkSync('render.lock'); } catch {} };
 process.on('SIGINT', () => { cleanup(); console.log(C.y('\nStopped. Run the same command again to resume where it left off.')); process.exit(130); });
 process.on('exit', cleanup);
@@ -56,7 +56,7 @@ if (has('--bench')) {
   console.log('\nBenchmark: one frame each (startup excluded)…');
   for (const mode of ['CPU', 'GPU']) {
     const r = spawnSync(process.execPath, ['render.mjs', path.join(os.tmpdir(), 'bench_frames'), '40'], { env: { ...process.env, ...(mode === 'GPU' ? { GPU: '1' } : {}) }, encoding: 'utf8' });
-    const m = /done 1 frames, ([\d.]+) s\/frame/.exec(r.stdout || ''); console.log(`  ${mode}: ${m ? m[1] + ' s/frame' : C.r('failed')}`);
+    const m = /done 1 frames, ([\d.]+) s\/frame/.exec(r.stdout || ''), rr = /renderer: (.*)/.exec(r.stdout || ''); console.log(`  ${mode}: ${m ? m[1] + ' s/frame' : C.r('failed')}   [${rr ? rr[1] : '?'}]`);
   }
   console.log('Use the faster one (add --gpu for GPU). For CPU mode try --workers 2 or 3 on a many-core CPU.'); process.exit(0);
 }

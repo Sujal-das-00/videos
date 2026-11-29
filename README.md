@@ -25,6 +25,18 @@ in your browser and, at the end, encodes `out/Japan-Tipping.mp4` (with a frozen/
 | `node run.mjs --gpu` | use the GPU (often 5–20× faster than CPU) |
 | `node run.mjs --workers 3` | more parallel Chrome renderers (default is auto from cores + RAM; ~2.5 GB RAM each) |
 
+
+## Slow? Check this first (speed troubleshooting)
+1. **Which renderer is Chrome using?** The first lines of a run print `WebGL renderer: …`. `SwiftShader`/`llvmpipe` = software (CPU), which is slow
+   (about 8–10 s per frame per CPU on an old laptop). A name like `NVIDIA…`, `Intel(R) Iris/UHD…`, `Apple M…`, `AMD Radeon…` = real GPU = fast.
+2. **Use the GPU:** `node run.mjs --bench` (CPU vs GPU timing), then `node run.mjs --gpu --workers 2`. With a GPU, 1–2 workers is enough
+   because workers share the same GPU; more workers only help in CPU mode.
+3. **Still says SwiftShader with `--gpu`?** Update the graphics driver, make sure Chrome (not a remote desktop session) is on the real GPU
+   (Windows: Settings → Display → Graphics → Google Chrome → High performance), and try: `CHROME_ARGS="--use-angle=d3d11" node run.mjs --gpu`
+   (Windows), `CHROME_ARGS="--use-angle=metal"` (macOS), `CHROME_ARGS="--use-angle=gl"` or `--use-gl=egl` (Linux).
+4. **Laptop settings:** plug in the charger and pick the High-performance power plan; close heavy apps and browser tabs (the dashboard tab is light).
+5. **CPU mode on many threads:** try `--workers 3` or `4`; watch the dashboard's frames/min and keep the number that is highest.
+
 ### Other options
 `--no-encode` frames only · `--encode-only` just make the MP4 from `frames/` · `--title "Name"` · `--no-open` · `--port N` · `--dry` check only.
 If Chrome is somewhere unusual: `CHROME="/path/to/chrome" node run.mjs`.
