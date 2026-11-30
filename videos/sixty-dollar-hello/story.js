@@ -7,6 +7,7 @@
 // Screen note: camera looks toward -z in every location, so screen-right is +x.
 import { M, camFromKeys, idle, blinkAt, q, clamp, lerp, ramp } from '../../engine/motion.js';
 import { iconImg, TEAL } from './brand.js';
+import { drawBeaver } from '../../characters/simclaire-beaver/beaver.js';
 
 export const FPS = 30, TOTAL = 1381, DECK = 0;
 export const SHOTS = [
@@ -86,8 +87,8 @@ const CAMS = {
   norm1: [{ f: 1058, pos: [-2.2, 1.2, 4.4], look: [0, 1.3, -0.5], fov: 38 }, { f: 1100, pos: [-1.4, 1.35, 3.2], look: [0, 1.35, -0.5], fov: 32 }],
   norm2: [{ f: 1101, pos: [-1.5, 1.4, 4.6], look: [2.6, 1.5, -1.6], fov: 42 }, { f: 1168, pos: [5.2, 1.5, 4.0], look: [2.8, 1.5, -1.6], fov: 38, path: [[1.5, 1.45, 4.6]] }],
   scale: [{ f: 1169, pos: [600, 2.0, 8.0], look: [600, 1.9, 0], fov: 36 }, { f: 1250, pos: [600, 1.9, 7.2], look: [600, 1.8, 0], fov: 34 }],
-  fin1: [{ f: 1251, pos: [1.6, 1.4, 4.8], look: [0, 1.3, 0], fov: 36 }, { f: 1329, pos: [0.6, 1.4, 3.0], look: [0, 1.3, 0], fov: 28 }],
-  fin2: [{ f: 1330, pos: [0.4, 1.4, 2.6], look: [0, 1.15, 0], fov: 28 }, { f: 1349, pos: [0.2, 1.35, 2.2], look: [0, 1.15, 0], fov: 26 }],
+  fin1: [{ f: 1251, pos: [1.5, 1.4, 4.8], look: [0.05, 1.25, 0], fov: 36 }, { f: 1329, pos: [0.6, 1.35, 4.0], look: [0.05, 1.2, 0], fov: 34 }],
+  fin2: [{ f: 1330, pos: [0.6, 1.3, 4.8], look: [0.05, 1.1, 0], fov: 34 }, { f: 1349, pos: [0.5, 1.3, 4.4], look: [0.05, 1.1, 0], fov: 33 }],
   end: [{ f: 1350, pos: [800, 7.2, 27], look: [800, 7.0, -5], fov: 36 }, { f: 1380, pos: [800, 7.4, 24], look: [800, 7.2, -5], fov: 36 }],
   thumb: [{ f: 5000, pos: [0.2, 1.4, 3.6], look: [0, 1.3, 0], fov: 34 }],
 };
@@ -181,6 +182,7 @@ export const actorsAt = (f, T) => {
   const phoneAt = (pos, s, o, extra = {}) => F('ph' + JSON.stringify(o), (p) => phoneCard(p, o), pos, s, extra);
   const icons = (list) => list.forEach(([kind, t0, ang]) => { const t = ramp(f, t0, t0 + 14); if (t <= 0) return; const k = (f - t0) / 30, a = ang + k * 1.2, r = 0.55 + 0.35 * M.easeOut(ramp(f, t0, t0 + 24)); F('ic' + kind + (f % 4 < 2 ? 0 : 1), (p) => appIcon(p, kind), [0.28 + Math.cos(a) * r, 0.95 + 0.9 * M.easeOut(ramp(f, t0, t0 + 24)) + Math.sin(k * 2.4 + ang) * 0.15, 0.2 + Math.sin(a) * r * 0.6], 0.42 * M.back(t), {}); });
   const coins = (n, f0, seed = 1) => { for (let i = 0; i < n; i++) { const t = ((f - f0) * 0.012 + i / n) % 1, a = i * 2.4 + seed; if (f < f0) return; F('cn' + (q(t * 6, 0)) + i, (p) => coinCard(p, i + t * 4), [Math.cos(a) * (0.6 + t * 1.2), 1.0 + t * 4.2, Math.sin(a) * 0.4 + 0.1], 0.2 * (1 - t * 0.5), { alpha: Math.min(1, (1 - t) * 3) }); } };
+  const bv = (o, pos, s, extra = {}) => { const oo = { blink: blinkAt(f, 11) ? 1 : 0, bob: q(6 + 6 * Math.sin(f * 0.12), 0), tilt: q(1.5 * Math.sin(f * 0.08), 1), tail: q(8 * Math.sin(f * 0.22), 0), headTilt: q(1.5 * Math.sin(f * 0.05), 1), ...o }; if (s <= 0.01) return; out.push({ key: 'bv' + JSON.stringify(oo), draw: (p) => drawBeaver(p.g, { ...oo, iconImg }), x: pos[0], y: pos[1], z: pos[2], s, tint: '#ffffff', ...extra }); };
   const samAt = SAM0;
   switch (S.id) {
     case 'hook1': { sam({ expr: 'grin', R: 'wave', wv: f * 0.45 }, samAt); break; }
@@ -224,20 +226,25 @@ export const actorsAt = (f, T) => {
       const t = pop(f, 928, 12); phoneAt([0.7, 1.0, 0.12], 0.32 * t, { mode: 'face' }); phoneAt([-0.14, 1.0, 0.12], 0.32 * t, { mode: 'face', sneaky: true }); break; }
     case 'cabin1': { lia({ expr: 'smile', R: 'belly', L: 'hang' }, [b - 2.0, 0.62, 0], { s: 0.9 });
       phoneAt([b - 1.7, 1.05, 0.05], 0.3, { mode: f >= 962 ? 'icon' : 'face', tick: false });
-      if (f >= 962) F('spk' + q(((f - 962) / 36) % 1, 1), (p) => T.fxSparkle(p, ((f - 962) / 36) % 1), [b - 1.7, 1.35, 0.1], 0.7, {}); break; }
+      if (f >= 962) F('spk' + q(((f - 962) / 36) % 1, 1), (p) => T.fxSparkle(p, ((f - 962) / 36) % 1), [b - 1.7, 1.35, 0.1], 0.7, {});
+      if (f >= 962) bv({ pose: 'wave', expr: 'happy', wv: f * 0.35 }, [b - 1.2, 0.95, 0.6], 0.42 * pop(f, 962, 14), { blob: false }); break; }
     case 'cabin2': { lia({ expr: 'relief_open', R: 'belly' }, [b - 2.0, 0.62, 0], { s: 0.9 }); phoneAt([b - 1.7, 1.05, 0.05], 0.3, { mode: 'icon', tick: f >= 1030 });
-      if (f >= 1030) F('tk', (p) => T.fxSparkle(p, ((f - 1030) / 40) % 1), [b - 1.7, 1.35, 0.1], 0.6, {}); break; }
+      if (f >= 1030) F('tk', (p) => T.fxSparkle(p, ((f - 1030) / 40) % 1), [b - 1.7, 1.35, 0.1], 0.6, {});
+      bv({ pose: 'thumb', expr: f >= 1030 ? 'wink' : 'happy' }, [b - 1.2, 0.95, 0.6], 0.42, { blob: false }); break; }
     case 'norm1': { lia({ expr: 'smile', R: 'belly' }, SAM0); phoneAt([0.3, 1.0, 0.12], 0.34, { mode: 'icon' });
       const t = pop(f, 1062, 10); F('b2', (p) => bubbleCard(p, 'hi mom!'), [0.15, 2.0, 0.2], 0.45 * t, {}); coins(1, 2000, 5); break; }
     case 'norm2': { lia({ expr: 'grin', R: 'point' }, [2.6, 0, -1.6]); const t = pop(f, 1110, 10); F('pin', (p) => appIcon(p, 'map'), [1.7, 2.2, -1.6], 0.4 * t, {});
       if (f >= 1130) F('tag' + (f % 2), (p) => tagCard(p), [3.7, 1.7, -1.4], 0.45 * pop(f, 1130, 10), {});
-      if (f >= 1148 && f < 1156) F('flash', (p) => T.fxBurst(p, ramp(f, 1148, 1156), '#ffffff', 10, 40, 220), [2.6, 1.7, -1.3], 0.8, {}); break; }
+      if (f >= 1148 && f < 1156) F('flash', (p) => T.fxBurst(p, ramp(f, 1148, 1156), '#ffffff', 10, 40, 220), [2.6, 1.7, -1.3], 0.8, {});
+      if (f >= 1126) bv({ pose: 'point', expr: 'happy' }, [3.1, 0, -0.7], 0.7 * pop(f, 1126, 12)); break; }
     case 'scale': { const crash = f < 1200 ? 0 : M.back(ramp(f, 1200, 1216)); const a = f < 1200 ? 0.02 * Math.sin(f * 0.1) : -0.36 * crash; F('sc' + q(a, 2), (p) => scaleCard(p, a, crash > 0.3), [b, 1.9, 0], 1.55, {}); break; }
-    case 'fin1': { sam({ expr: 'smile', R: 'belly', L: 'hang' }, samAt); phoneAt([0.3, 1.0, 0.12], 0.34, { mode: f >= 1262 ? 'icon' : 'face' });
-      if (f >= 1275) F('bd' + q(pop(f, 1275, 12), 1), (p) => { p.poly(rr(100, 380, 500, 620, 40), TEAL, 10); txt(p, 'SiM Claire', 300, 500, 80, '#fff', INKC, 12); }, [-0.2, 1.95, 0.6], 0.34 * pop(f, 1275, 12), {});
-      if (f >= 1262) F('spk', (p) => T.fxSparkle(p, ((f - 1262) / 36) % 1), [0.3, 1.3, 0.12], 1.4, {}); break; }
-    case 'fin2': { const t = ramp(f, 1330, 1346); sam({ expr: 'joy', R: 'belly', L: 'belly' }, samAt); for (let i = 0; i < 6; i++) F('c' + i, (p) => coinCard(p, i + f * 0.05), [lerp(-1.0 + i * 0.4, -0.3 + (i % 3) * 0.3, M.smooth(t)), lerp(2.2, 0.75 + Math.floor(i / 3) * 0.2, M.smooth(t)), 0.3], 0.24, {}); break; }
-    case 'end': break;
+    case 'fin1': { sam({ expr: 'smile', R: 'belly', L: 'hang' }, [-0.35, 0, 0]); phoneAt([-0.05, 1.0, 0.12], 0.34, { mode: f >= 1262 ? 'icon' : 'face' });
+      if (f >= 1275) F('bd' + q(pop(f, 1275, 12), 1), (p) => { p.poly(rr(100, 380, 500, 620, 40), TEAL, 10); txt(p, 'SiM Claire', 300, 500, 80, '#fff', INKC, 12); }, [0.2, 2.0, 0.5], 0.3 * pop(f, 1275, 12), {});
+      if (f >= 1262) F('spk', (p) => T.fxSparkle(p, ((f - 1262) / 36) % 1), [-0.05, 1.3, 0.12], 1.4, {});
+      if (f >= 1272) bv({ pose: 'wave', expr: 'laugh', wv: f * 0.4 }, [0.5, 0, 0.25], 0.55 * pop(f, 1272, 12)); break; }
+    case 'fin2': { const t = ramp(f, 1330, 1346); sam({ expr: 'joy', R: 'belly', L: 'belly' }, [-0.35, 0, 0]); for (let i = 0; i < 6; i++) F('c' + i, (p) => coinCard(p, i + f * 0.05), [lerp(-1.3 + i * 0.4, -0.65 + (i % 3) * 0.3, M.smooth(t)), lerp(2.2, 0.75 + Math.floor(i / 3) * 0.2, M.smooth(t)), 0.3], 0.24, {});
+      bv({ pose: 'thumb', expr: 'wink' }, [0.5, 0, 0.25], 0.55); break; }
+    case 'end': { const t = pop(f, 1352, 16); bv({ pose: 'wave', expr: 'laugh', wv: f * 0.3 }, [800, 5.3, -5.4], 5.0 * t); break; }
     case 'thumb': { sam({ expr: 'shock', R: 'cheek', L: 'cheek' }, samAt); phoneAt([0.62, 0.95, 0.15], 0.3, { mode: 'face', sneaky: true, look: 1 }); F('thC', (p) => coinCard(p, 1), [-0.7, 1.9, 0.1], 0.3, {}); F('thC2', (p) => coinCard(p, 2), [0.8, 2.0, 0.1], 0.26, {}); F('thC3', (p) => appIcon(p, 'mail'), [-0.6, 1.2, 0.2], 0.3, {}); F('thC4', (p) => appIcon(p, 'photo'), [0.95, 1.4, 0.1], 0.3, {}); break; }
   }
   return out;

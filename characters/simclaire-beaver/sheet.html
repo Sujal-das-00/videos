@@ -1,0 +1,49 @@
+<!doctype html><html><head><meta charset="utf-8"><title>SiM Claire beaver: character sheet</title>
+<style>html,body{margin:0;background:#f4faf8;font-family:Arial,Helvetica,sans-serif}</style></head><body><canvas id="c"></canvas>
+<script type="module">
+import { drawBeaver, TEAL, DEEP, FURC, DARK, CREAM, OUT, TONGUE } from './beaver.js';
+import { ICON } from './brand-data.js';
+const Q = new URLSearchParams(location.search), MODE = Q.get('mode') || 'sheet';
+const img = await new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.src = ICON; });
+const c = document.getElementById('c'), g = c.getContext('2d');
+const card = (opts, w = 300, h = 500) => { const k = document.createElement('canvas'); k.width = 600 * 2; k.height = 1000 * 2; const x = k.getContext('2d'); x.scale(2, 2); drawBeaver(x, { iconImg: img, ...opts }); return k; };
+const txt = (s, x, y, size, col = DEEP, weight = 900, align = 'center') => { g.fillStyle = col; g.font = `${weight} ${size}px Arial Black, Arial`; g.textAlign = align; g.fillText(s, x, y); };
+if (MODE === 'logo') {            // hero pose next to the real logo
+  c.width = 1400; c.height = 760; g.fillStyle = '#f4faf8'; g.fillRect(0, 0, 1400, 760);
+  g.fillStyle = TEAL; g.fillRect(40, 60, 640, 640); g.drawImage(img, 40, 60, 640, 640);
+  g.fillStyle = '#dff1ed'; g.fillRect(720, 60, 640, 640); g.save(); g.beginPath(); g.rect(720, 60, 640, 640); g.clip(); g.translate(720 + 320 - 0.74 * 300, 60 - 0.74 * 300); g.scale(0.74, 0.74); g.drawImage(card({ pose: 'logo', expr: 'happy' }), 0, 0, 600, 1000); g.restore();
+  txt('REAL LOGO', 360, 38, 26); txt('CARD CHARACTER (logo pose)', 1040, 38, 26);
+} else if (MODE === 'frame') {    // one animation frame: ?t=seconds
+  const t = parseFloat(Q.get('t') || '0'); c.width = 540; c.height = 960; g.fillStyle = '#e8f5f2'; g.fillRect(0, 0, 540, 960);
+  window.frame = (t) => { g.fillStyle = '#e8f5f2'; g.fillRect(0, 0, 540, 960); const s = Math.sin(t * 6.2832 / 1.6), tapT = t % 4;
+    let pose = 'logo', screen = 'back', expr = 'happy', mouth = 0, extra = {};
+    if (t >= 1.2 && t < 2.2) { pose = 'wave'; extra = { wv: t * 14 }; expr = 'laugh'; }
+    else if (t >= 2.4 && t < 3.6) { pose = 'qr'; screen = tapT > 3.0 ? 'check' : 'qr'; expr = tapT > 3.0 ? 'laugh' : 'happy'; }
+    else if (t >= 3.6) { pose = 'thumb'; expr = 'wink'; }
+    const blink = (t % 2.1) < 0.12 ? 1 : 0;
+    const k = card({ pose, screen, expr, blink, bob: 6 + 6 * s, tilt: 1.6 * Math.sin(t * 3.9), headTilt: 2 * Math.sin(t * 2.6 + 1), tail: 9 * Math.sin(t * 7), look: 0.5 * Math.sin(t * 1.7), ...extra });
+    const jump = (t > 2.4 && t < 2.55) ? -30 * Math.sin((t - 2.4) / 0.15 * Math.PI) : 0;
+    g.drawImage(k, 0, 40 + jump, 540, 900); };
+  window.frame(t); window.ready = 1;
+} else {                          // the full character sheet
+  const W = 2400, H = 2000; c.width = W; c.height = H; g.fillStyle = '#f4faf8'; g.fillRect(0, 0, W, H);
+  g.fillStyle = TEAL; g.fillRect(0, 0, W, 150); g.fillStyle = '#fff'; g.font = '900 70px Arial Black, Arial'; g.textAlign = 'left'; g.fillText('SiM Claire beaver: character sheet', 60, 100);
+  g.font = '500 28px Arial'; g.textAlign = 'right'; g.fillText('cute chibi beaver in natural colours; brand teal only on the backpack and phone', W - 60, 98);
+  // hero + logo
+  g.fillStyle = TEAL; g.fillRect(60, 200, 520, 520); g.drawImage(img, 60, 200, 520, 520); txt('THE LOGO', 320, 190, 26);
+  g.fillStyle = '#dff1ed'; g.fillRect(620, 200, 520, 520); g.drawImage(card({ pose: 'logo', expr: 'happy' }), 0, 560, 1200, 1440, 620 + 40, 206, 440, 508); txt('THE CARD CHARACTER', 880, 190, 26);
+  // palette
+  txt('PALETTE', 1380, 190, 26); [[FURC, 'Fur brown #A9703F'], [DARK, 'Dark brown (ears, tail)'], [CREAM, 'Cream (face, belly)'], [TEAL, 'Brand teal (backpack)'], [OUT, 'Outline #3B2312'], [TONGUE, 'Blush / tongue']].forEach(([col, name], i) => { g.fillStyle = col; g.fillRect(1230, 215 + i * 78, 90, 62); g.strokeStyle = TEAL; g.lineWidth = 3; g.strokeRect(1230, 215 + i * 78, 90, 62); g.fillStyle = DEEP; g.font = '600 28px Arial'; g.textAlign = 'left'; g.fillText(name, 1340, 256 + i * 78); });
+  // scale vs human card
+  txt('SCALE vs a human card (beaver ~1.45 m)', 1980, 190, 26);
+  g.fillStyle = '#dff1ed'; g.fillRect(1700, 215, 640, 510); g.fillStyle = TEAL; g.fillRect(1710, 700, 620, 4); g.save(); g.beginPath(); g.rect(1700, 215, 640, 510); g.clip(); g.drawImage(card({ pose: 'idle', expr: 'happy' }), 1960, 213, 250, 500); g.fillStyle = '#ccc'; g.fillRect(1750, 282, 130, 422); g.fillStyle = '#777'; g.font = '700 24px Arial'; g.textAlign = 'left'; g.fillText('human 2.25 m card', 1735, 270); g.restore();
+  // expressions
+  g.textAlign = 'left'; g.fillStyle = DEEP; g.font = '900 34px Arial Black, Arial'; g.fillText('EXPRESSIONS', 60, 790);
+  [['happy', 'happy'], ['laugh', 'laugh'], ['wow', 'wow'], ['wink', 'wink'], ['talk', 'talking'], ['worry', 'worried']].forEach(([e, n], i) => { const x = 60 + i * 390; g.fillStyle = '#e8f5f2'; g.fillRect(x, 810, 360, 460); g.save(); g.beginPath(); g.rect(x, 810, 360, 460); g.clip(); g.drawImage(card({ pose: 'idle', expr: e, mouth: 0.55 }), x - 120, 520, 600, 1000); g.restore(); txt(n, x + 180, 1300, 30); });
+  // poses
+  g.textAlign = 'left'; g.fillStyle = DEEP; g.font = '900 34px Arial Black, Arial'; g.fillText('POSES', 60, 1370);
+  [['logo', 'phone up (logo pose)', 'back'], ['wave', 'wave', 'back'], ['point', 'point', 'back'], ['thumb', 'thumbs up', 'back'], ['qr', 'scan the QR', 'qr'], ['qr', 'eSIM is on', 'check']].forEach(([p, n, s], i) => { const x = 60 + i * 390; g.fillStyle = '#e8f5f2'; g.fillRect(x, 1390, 360, 520); g.drawImage(card({ pose: p, expr: p === 'thumb' ? 'wink' : p === 'wave' ? 'laugh' : 'happy', screen: s, wv: 0.6 }), 0, 560, 1200, 1440, x + 10, 1405, 340, 400); txt(n, x + 180, 1860, 28); });
+  window.ready = 1;
+}
+window.ready = 1;
+</script></body></html>

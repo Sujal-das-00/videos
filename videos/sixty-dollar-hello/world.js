@@ -123,11 +123,10 @@ export function build({ THREE, T, M, scene, add, tbox, toon, texM, grad }) {
   const EC = L.endcard;
   { const [bc, bg] = cv(256, 512); bg.fillStyle = TEAL; bg.fillRect(0, 0, 256, 512);
     put(new THREE.PlaneGeometry(40, 70), new THREE.MeshBasicMaterial({ map: P.tex(bc) }), 0, 12, -6, EC, { cast: false });
-    put(new THREE.PlaneGeometry(8.4, 8.4), new THREE.MeshBasicMaterial({ map: P.tex(iconCanvas) }), 0, 10.2, -5.9, EC, { cast: false });
     const [tc, tg] = cv(1024, 512); tg.textAlign = 'center'; tg.textBaseline = 'middle'; tg.lineJoin = 'round'; tg.font = '900 190px Arial Black, Arial'; tg.lineWidth = 26; tg.strokeStyle = '#173735'; tg.strokeText('SiM Claire', 512, 170); tg.fillStyle = '#ffffff'; tg.fillText('SiM Claire', 512, 170);
     tg.font = '800 52px Arial'; tg.lineWidth = 10; tg.strokeText('Travel eSIMs for 150+ destinations', 512, 330); tg.fillStyle = '#ffd37a'; tg.fillText('Travel eSIMs for 150+ destinations', 512, 330);
     tg.font = '900 110px Arial Black, Arial'; tg.lineWidth = 18; tg.strokeText('simclaire.com', 512, 450); tg.fillStyle = '#ffffff'; tg.fillText('simclaire.com', 512, 450);
-    put(new THREE.PlaneGeometry(9.4, 4.7), new THREE.MeshBasicMaterial({ map: P.tex(tc), transparent: true }), 0, 4.6, -5.8, EC, { cast: false }); }
+    put(new THREE.PlaneGeometry(9.4, 4.7), new THREE.MeshBasicMaterial({ map: P.tex(tc), transparent: true }), 0, 3.4, -5.8, EC, { cast: false }); }
 
   const update = (S, f) => {
     for (const k of Object.keys(L)) L[k].visible = (S.loc || 'piazza') === k;
