@@ -1,7 +1,7 @@
 # WORKFLOW.md — what this project is and how to work on it (handoff for the next agent)
 
 Read this first. It is the single source of context: goal, pipeline, repo layout, commands, rules, lessons, current status.
-Last updated: 2026-11-30.
+Last updated: 2026-11-30 (added §1b script & visual strategy).
 
 ## 1. What we are making
 Vertical (1080×1920, 30 fps) **animated cartoon "story shorts"** for YouTube Shorts / Reels, mostly **travel** topics (hidden destinations with a story,
@@ -18,13 +18,31 @@ Two machines are involved:
 GitHub repo: `https://github.com/Sujal-das-00/videos` (**public** — do not commit secrets or personal info). Authoring clone lives at `~/shorts/videos`.
 **Only commit/push when the user asks.** The user usually answers an offer ("Push it") — then `git push origin main`.
 
+## 1b. Script & visual strategy (decided 2026-11-30 — supersedes older length/hook rules below)
+The channel was stuck at ~1.3k; analysis of 5 popular Shorts (426K–7.0M views, 64–74 s, same bean-head look as ours) showed the problem is the **script design,
+not the art style**. Rules now:
+* **Length 60–70 s** (~200–220 words at ElevenLabs speed 1.05–1.1). Older "30–45 s / 90–130 words" no longer applies.
+* **Six-beat formula**: (1) hook = an absurd action *already happening*, stated as fact — not a question; (2) someone doubts or mocks the hero (a fair,
+  honest conflict, not a cartoon bully); (3) "But it gets weirder" escalation ~15–35 s, with one exaggeration joke; (4) strange behaviour continues, stakes build;
+  (5) held-back reason at ~50–60 s introduced with **"You see,"** (the real mechanism/twist); (6) last line calls back to / loops into the hook.
+* **A named or clearly-roled character who talks** (farmer, clerk, admiral…) — story built on dialogue and conflict.
+* **Visuals: the character must act the story out.** Every line needs a *physical verb + a prop or place* ("roaming is expensive" → "he unrolls his phone bill
+  and it reaches the floor"). Avoid presentation poses (point/wave/logo/idle) as the main action — that is what made old videos feel "element-oriented".
+  Abstract lines that cannot be acted out get rewritten.
+* **Pillars**: P1 hidden destination with a story (ends with how to visit), P2 budget trips, P3 tips/survival, P4 eSIM. **P1 and P2 are top-of-funnel (tofu): no brand.**
+  The SiM Claire beaver is a brand integration — only occasionally in P3 and in P4, and **only when the user explicitly says so**. Don't build content around it.
+* Facts: real facts told as a story are preferred (easy to defend for a travel brand); legend/parable only if clearly flagged. Still verify every claim.
+* Model script for P1: Matera (hook → mock by clerk → donkey joke → "You see, because everyone left nobody modernized it" → clerk's line returns as last words).
+
 ## 2. The pipeline (per video) — do these in order, ask the user at the gates
 1. **Ideas** (10 original ideas, mixed pillars, each: title, hook line, twist, why it animates, true/legend). **Verify every factual claim with web search**
    and flag disputed numbers ("say about a meter"). No real living people, no brand mascots, nothing political/graphic. Offer 2 top picks.
-2. **Script**: two versions (natural / high-retention hook), ~3 words per second of ElevenLabs speech (30–45 s ≈ 90–130 words), twist = last words,
-   numbers as words, plain spoken English. Also give an ElevenLabs v3 tagged version when the user wants emotion. Recommend one.
+2. **Script** (follow §1b): hook options (3), then the voiceover, then a table of what the character *does* per beat (action + prop/set).
+   Numbers as words, plain spoken English. **Always deliver, in chat (not an .md file), a paste-ready ElevenLabs block with the script**: Option 1 = Eleven v3
+   with emotion tags in square brackets; Option 2 = Multilingual v2 with `<break time="0.5s" />` pauses and no tags (v2 would read brackets aloud).
+   Include settings (voice, speed 1.05–1.1, stability ~45–55 %, export without music).
 3. **User uploads `voice.mp3`** (ElevenLabs, no music). Put it in `videos/<name>/`. Write the final spoken text (no tags) to `script.txt`.
-4. **Timing**: `python3 tools/timing.py videos/<name>/voice.mp3 videos/<name>/script.txt --out videos/<name>/work` → `phrases.json`, `words.json`
+4. **Timing** (script now ~60–70 s, so ~1800–2100 frames): `python3 tools/timing.py videos/<name>/voice.mp3 videos/<name>/script.txt --out videos/<name>/work` → `phrases.json`, `words.json`
    (silence-aligned estimates, ±0.3 s; no ASR installed). Total frames = round(duration × 30); set `TOTAL` in `story.js`.
 5. **Shot plan** (`PLAN.md`) — one shot per phrase or merge small ones; every sentence illustrated literally with props; vary shot sizes; light/colour
    changes per beat; pictures land 0–3 frames **before** their words; the twist line gets a sting/stop.
@@ -59,6 +77,7 @@ Ignored by git: `node_modules`, `engine/cast/toon.js`, `videos/*/frames|stills|r
 npm run new -- my-video "My Video"      # scaffold a video from videos/_template
 node tools/render.mjs <video> "a-b|1,2,3" [step] [quality]   # frames → videos/<video>/frames (env OUT=dir to redirect)
 npm run audio -- <video>                 # audio.py → music.wav + sfx.wav → mix.py → mix_raw.wav   (video.json "sfxDb" = SFX level vs voice)
+python3 tools/watermark.py videos/<video>  # overlay.png: small white SiMClaire logo + name + 3-word tagline top-right (video.json "watermark"); run.mjs burns it in at encode (opt-in: only videos that have overlay.png; --no-overlay skips)
 python3 tools/captions.py videos/<video> # captions.ass from work/words.json (video.json: captionKeys, captionSize, captionY, captionFont)
 node run.mjs <video> [--workers N] [--gpu] [--lan] [--bench] [--dry] [--no-encode] [--encode-only] [--no-captions] [--title "X"]
 ```
@@ -69,7 +88,7 @@ Chrome is auto-detected (or `CHROME=/path`); ffmpeg must be on PATH and should h
 
 ## 5. Sound rules and the sound engine
 Rules (from the cartoon-audio-short skill + user feedback):
-* **The voice is never edited.** Music = exactly **−6.02 dB** (gated RMS) vs the voice. SFX ≤ that; peaks ≤ 0.7× voice peak. **No ducking/compression**; one
+* **The voice is never edited.** Music = **−6.02 dB** (gated RMS) vs the voice by default; a video can set `"musicDb"` in video.json (Matera uses **−20 = 10 % of the voice**, the user asked for a very subtle bed). Keep SFX near or under the music in that case (`"sfxDb": -20`). Check the mix.py printout. SFX ≤ that; peaks ≤ 0.7× voice peak. **No ducking/compression**; one
   linear gain to ≈ −14 LUFS + −1 dBFS peak limiter happens at encode (run.mjs). Static EQ is fine (a fixed dip where speech lives is already in the music master).
 * The user wants **calm, smooth, not busy**: SFX sparse and soft (Blue Grotto uses `"sfxDb": -12`, ≈5 dB under the music, ~16 cues), music **drum-free**
   (`Score(drums=False, fade_in=3.0)`) when the theme is gentle; the opening must not be loud or mismatched. Do not add "unnecessary" effects.
@@ -81,6 +100,8 @@ slide, engine_idle, bell, sparkle, pop, boing, riser, chime, splash, lap, creak,
 `videos/blue-grotto/audio.py` (calm) or the template. `japan-tipping/audio.py` is the OLD standalone script (its `mix_raw.wav` is final; do not regenerate).
 
 ## 6. Engine lessons / traps (hard-won)
+* **Card scale**: a card is 2.25 m tall but the drawn figure is only ~1.5 m (feet 0, hang-hand 0.55, 'up' hand 1.6, head top 1.55). Put cameras at y≈1.0–1.3 and props relative to that, not 2.25 m. Door/arch heights of ~2.7 m look right.
+* **Camera framing**: half-width ≈ distance × tan(fov/2) × 0.5625, and the camera yaw matters: actors must sit where the camera LOOKS, not just near its x. Stay ~4–6 m for one or two people; wide for donkeys (1.5 m wide card). A headless smoke test of story.js (call actorsAt/camAt for every frame with a stub T) catches exceptions and NaNs without WebGL.
 * **Narrow vertical frame**: horizontal half-width ≈ distance × tan(vfov/2) × 0.5625 → only ~±1–2 m at 4–6 m. **Stack characters in depth**, lead runners with the
   camera (camera in front looking back), don't line them up laterally.
 * **Screen direction**: camera looking toward +z → screen-right is −x. Cards always face the camera (yaw only); direction is conveyed with `flip`, `facing`, `look`.
@@ -99,6 +120,10 @@ slide, engine_idle, bell, sparkle, pop, boing, riser, chime, splash, lap, creak,
 * **blue-grotto** ("lie down to enter this cave", Capri, 37.80 s, 1134 f): complete and pushed — voice, set, 8 shots, calm sound, captions, thumbnail
   ("LIE DOWN TO ENTER! / BLUE GROTTO"), youtube.md. Awaiting the user's render/review notes. Known weak spots: plain beige cliffs, simple diagram card,
   a near oar crossing a face in the finale, taxi-style crude props in japan-tipping.
+* Other video folders exist under `videos/videos/` (from git history): `sixty-dollar-hello` (video 3, roaming-bill skit, Simclaire promo), `iceland-no-mosquitoes`
+  (video 5), `matera` (voice/story/world present; a new-strategy rewrite was drafted in chat), `simclaire-promo`. Their status is not tracked here — check the folder/git log.
+  The earlier videos were made under the old 30–45 s rules; new ones follow §1b.
+* **matera** (new strategy, 74.45 s, 2233 f): script from the user's ElevenLabs voice, 37 shots, new sets (cave town, cave room, clerk's office, concrete estate, town B), donkey/chicken/prop cards (`props.js`), quiet music (10 %), captions, SiMClaire watermark, thumbnail "SHAME OF ITALY?", youtube.md. Look-checked on ~60 stills; full render NOT done on this machine (render with `node run.mjs matera`). Nothing committed yet.
 * Idea bank not yet used: Matera "shame of Italy", Kolmanskop, Craco, Longyearbyen burials, Singapore gum, airplane window hole, roaming bill skit,
   airport SIM vs eSIM, Lisbon $300; and: Giethoorn (no roads), Tristan da Cunha, ATM currency-conversion trap, power banks in checked bags,
   Italian coperto, Greek toilet-paper bin, eSIM + bank-code skit, "is your phone eSIM-compatible", Vietnam $700 week (needs price research).
@@ -106,6 +131,8 @@ slide, engine_idle, bell, sparkle, pop, boing, riser, chime, splash, lap, creak,
 
 ## 8. User preferences (follow these)
 * English by default; concise answers; show contact sheets/thumbnails (SendUserFile) instead of long descriptions.
+* **Give scripts and ideas in chat, not in .md files.** Every script comes with its ElevenLabs block (see §2 step 2).
+* If a script feels flat ("not very engaging"), rework it with the cartoon-audio-short skill's structure before showing it.
 * **Don't ask unnecessary questions; don't stop mid-task** ("it's too much time"). Ask only for the idea pick / push approval / voice upload.
 * Calm, smooth sound; captions only when asked (then "viral" style); thumbnails use 2–3 bold words + small tag.
 * Render happens elsewhere → keep everything committed so `git pull && node run.mjs <video>` works; don't depend on this machine's local state.
