@@ -104,7 +104,7 @@ const clouds = [];
   } }
 
 // ---------- the video's own 3D set ----------
-const world = worldMod.build({ THREE, T, P, M, scene, add, box, tbox, uvScale, toon, texM, grad, rx });
+const world = worldMod.build({ THREE, T, P, M, scene, add, box, tbox, uvScale, toon, texM, grad, rx, waterNd });
 
 // ---------- cards ----------
 const CW = 1200, CH = 2000, CM = 2.25; // canvas px, card height in metres (design 600x1000 -> 2.25 m)

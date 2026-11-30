@@ -106,6 +106,32 @@ class Foley:
         n = secs(d); t = tt(n); y = (np.sin(2 * np.pi * 34 * t) + 0.5 * np.sin(2 * np.pi * 68 * t + 1) + 0.25 * np.sin(2 * np.pi * 102 * t)) * (0.75 + 0.25 * np.sin(2 * np.pi * 11 * t))
         y = lp(y + 0.06 * noise(n, self.rng), 280, 2); self._q(fade(norm(y), 0.3, 0.3), t0, g, 0.0)
 
+
+    # ---------------- water, wood, weather ----------------
+    def splash(self, t0, g=0.5, size=1.0):
+        r = self.rng; n = secs(0.5 * size); t = tt(n)
+        y = hp(lp(noise(n, r), 7000, 2), 600, 2) * np.exp(-t / (0.12 * size)) + 0.8 * lp(noise(n, r), 500, 2) * np.exp(-t / (0.2 * size))
+        self._q(fade(norm(y), 0.002, 0.08), t0, g, r.uniform(-0.3, 0.3), {"room": 0.25, "hall": 0.1})
+
+    def lap(self, t0, d, g=0.12, rate=0.7):
+        """Gentle water lapping against a hull: slow swells of band-passed noise."""
+        r = self.rng; n = secs(d); t = tt(n); y = bp(noise(n, r), 250, 2400, 2) * (0.35 + 0.65 * np.maximum(0, np.sin(2 * np.pi * rate * t + 1)) ** 2)
+        self._q(fade(norm(y), 0.5, 0.5), t0, g, 0.0, {"room": 0.12})
+
+    def creak(self, t0, d=0.5, g=0.3, f0=210):
+        n = secs(d); t = tt(n); f = f0 * (1 + 0.25 * np.sin(np.pi * t / d) + 0.05 * np.sin(2 * np.pi * 23 * t))
+        y = np.sin(2 * np.pi * np.cumsum(f) / SR); y = y + 0.5 * np.sin(2 * np.pi * np.cumsum(f * 2.01) / SR); y = bp(y + 0.15 * noise(n, self.rng), 300, 2600, 2) * np.sin(np.pi * t / d) ** 0.7
+        self._q(fade(norm(y)), t0, g, 0.0, {"room": 0.2})
+
+    def chain(self, t0, d=1.5, g=0.4, rate=0.18):
+        """Chain links pulled along stone: metallic ticks with a dull rattle."""
+        r = self.rng; t = t0
+        while t < t0 + d:
+            self.coin(t, 900 * r.choice([1.0, 1.18, 0.85]), g * r.uniform(0.6, 1.0), r.uniform(-0.2, 0.2), 0.3); self.thunk(t + 0.01, 160, g * 0.3, 0.1); t += rate * r.uniform(0.7, 1.3)
+
+    def thunder(self, t0, g=0.7, d=3.0):
+        r = self.rng; n = secs(d); t = tt(n); y = lp(noise(n, r), 220, 2) * (np.exp(-t / 1.4) * np.minimum(1, t / 0.15)) * (1 + 0.5 * np.sin(2 * np.pi * 7 * t) * np.exp(-t / 1.0)); self._q(fade(norm(y)), t0, g, 0.0, {"hall": 0.5})
+
     # ---------------- musical effects ----------------
     def bell(self, t0, f=392, g=0.5, d=2.4, pan=0.0): self._q(M.bell(f, d, 1.0), t0, g, pan, {"hall": 0.5, "plate": 0.2})
 

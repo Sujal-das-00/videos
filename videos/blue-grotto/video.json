@@ -1,0 +1,10 @@
+{
+ "title": "Blue Grotto",
+ "slug": "blue-grotto",
+ "fps": 30,
+ "thumbnail": {
+  "text": "LIE DOWN|TO ENTER!",
+  "tag": "BLUE GROTTO",
+  "frame": 5000
+ }
+}
