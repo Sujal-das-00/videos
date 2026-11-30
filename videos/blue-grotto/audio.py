@@ -17,28 +17,17 @@ score.sections([
     (34.27, DURATION, "warm"),     # best view in Capri
 ])
 fx = Foley(seed=6)
-# beds
-fx.air(F(0), F(520), 0.05, "wind"); fx.lap(F(0), F(500), 0.10, 0.6); fx.lap(F(519), F(410), 0.07, 0.45); fx.air(F(932), F(96), 0.10, "wind")
-# hook / lie down
-fx.pop(F(66), 700, 0.45); fx.swish(F(64), 0.25, 0.35); fx.swish(F(70), 0.25, 0.3); fx.swish(F(76), 0.25, 0.3); fx.creak(F(78), 0.5, 0.25)
-fx.whoosh(F(0), 0.8, 0.35, -0.5, 0.5)
-# Capri sign
-fx.bell(F(124), 523, 0.3, 2.0, 0.3); fx.sparkle(F(126), 0.25, 4, 0.4)
-# squeeze in
-for k, fr in enumerate([212, 240, 266]): fx.pop(F(fr), 480 + 70 * k, 0.4); fx.creak(F(fr + 3), 0.4, 0.25, 190 + 20 * k); fx.splash(F(fr + 6), 0.25, 0.6)
-# "heads down!"
-fx.sting(F(326), 0.45); fx.whoosh(F(326), 0.4, 0.4); fx.swish(F(338), 0.22, 0.4); fx.swish(F(343), 0.22, 0.35); fx.thunk(F(348), 70, 0.5)
-# approach, mouth, chain
-fx.whoosh(F(396), 0.9, 0.3, 0.5, -0.5); fx.creak(F(420), 0.7, 0.25, 160); fx.chain(F(451), F(56), 0.45, 0.16); fx.splash(F(486), 0.3, 0.8)
-fx.riser(F(470), 1.6, 0.35)
-# reveal
-fx.whoosh(F(519), 0.6, 0.45); fx.chime(F(521), 0.55); fx.sparkle(F(524), 0.45, 8, 1.0); fx.bell(F(580), 784, 0.4, 2.4); fx.sparkle(F(582), 0.4, 8, 1.0, 3200)
-# question + diagram
-fx.pop(F(640), 600, 0.4); fx.whoosh(F(672), 0.4, 0.4); fx.pop(F(676), 900, 0.35); fx.pop(F(718), 800, 0.35)
-fx.riser(F(783), 0.9, 0.2); fx.sparkle(F(792), 0.3, 6, 1.4, 2600); fx.swish(F(850), 0.5, 0.3); fx.pop(F(852), 300, 0.3)
-fx.chime(F(879), 0.5); fx.sparkle(F(881), 0.35, 7, 1.0)
-# storm
-fx.thunder(F(932), 0.7); fx.splash(F(942), 0.45, 1.4); fx.splash(F(972), 0.4, 1.3); fx.stamp(F(965), 0.8); fx.boom(F(966), 0.5)
-# ending
-fx.chime(F(1030), 0.4); fx.sparkle(F(1034), 0.3, 6, 1.0); fx.sparkle(F(1084), 0.3, 5, 0.8); fx.chime(F(1110), 0.55)
+# Calm and sparse: a few soft, meaningful sounds only. SFX sit well under the music (video.json: sfxDb).
+fx.lap(F(0), F(500), 0.07, 0.5); fx.lap(F(519), F(410), 0.05, 0.4)                     # very quiet water bed
+fx.swish(F(66), 0.3, 0.22)                                                              # everyone lies down
+fx.bell(F(124), 523, 0.22, 2.0, 0.3)                                                    # "It's the Blue Grotto"
+fx.pop(F(214), 520, 0.2); fx.pop(F(242), 560, 0.2); fx.pop(F(268), 600, 0.2)            # three people squeeze in
+fx.swish(F(338), 0.3, 0.25)                                                             # "heads down!"
+fx.splash(F(488), 0.22, 0.7)                                                            # boat slips under the rock
+fx.chain(F(452), F(52), 0.20, 0.30)                                                     # a few soft chain clinks
+fx.chime(F(521), 0.35)                                                                  # the cave opens up
+fx.sparkle(F(582), 0.18, 4, 0.8, 2400)                                                  # "glowing blue!"
+fx.sparkle(F(880), 0.16, 4, 0.8, 2400)                                                  # "only blue gets through"
+fx.thunder(F(934), 0.35, 2.5)                                                           # the sea gets rough
+fx.chime(F(1110), 0.4)                                                                  # warm ending
 render_stems(os.path.dirname(os.path.abspath(__file__)), DURATION, score, fx)

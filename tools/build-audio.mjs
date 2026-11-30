@@ -7,5 +7,6 @@ if (!v || !fs.existsSync(path.join(dir, 'audio.py'))) { console.log('usage: npm 
 if (!fs.existsSync(path.join(dir, 'voice.mp3'))) { console.log(`videos/${v}/voice.mp3 is missing: record the narration first (the sound is levelled against it)`); process.exit(2); }
 const py = process.platform === 'win32' ? 'python' : 'python3';
 let r = spawnSync(py, ['audio.py'], { cwd: dir, stdio: 'inherit' }); if (r.status) process.exit(r.status);
-r = spawnSync(py, [path.join(ROOT, 'tools', 'mix.py'), 'voice.mp3', 'music.wav', 'sfx.wav', '--out', 'mix_raw.wav'], { cwd: dir, stdio: 'inherit' }); if (r.status) process.exit(r.status);
+let meta = {}; try { meta = JSON.parse(fs.readFileSync(path.join(dir, 'video.json'), 'utf8')); } catch {}
+r = spawnSync(py, [path.join(ROOT, 'tools', 'mix.py'), 'voice.mp3', 'music.wav', 'sfx.wav', '--out', 'mix_raw.wav', ...(meta.sfxDb != null ? ['--sfx-db', String(meta.sfxDb)] : [])], { cwd: dir, stdio: 'inherit' }); if (r.status) process.exit(r.status);
 console.log(`\nDone: videos/${v}/mix_raw.wav  (commit it; \`node run.mjs ${v}\` encodes with it)`);

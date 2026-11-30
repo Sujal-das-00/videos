@@ -171,7 +171,7 @@ def stats(name, x2, voice_ref=None):
 
 def render_stems(out_dir, duration, score, fx):
     """Writes music.wav and sfx.wav (stereo, 48 kHz, 16-bit) into out_dir. mix.py then sets their levels against the voice."""
-    mus = M.master_music(score.render(duration)); sfx = master(fx.render(duration), ceiling_db=-1.5, lowpass=18000, air_db=0.5)
+    mus = M.master_music(score.render(duration)); sfx = master(fx.render(duration), ceiling_db=-1.5, lowpass=11000, air_db=-2.0)      # soft top end: nothing sparkly or harsh
     write_wav(os.path.join(out_dir, "music.wav"), mus); write_wav(os.path.join(out_dir, "sfx.wav"), sfx)
     print(f"stems written to {out_dir}  ({duration:.2f} s)"); stats("music", mus); stats("sfx", sfx)
     return mus, sfx

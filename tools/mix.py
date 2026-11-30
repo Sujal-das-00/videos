@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """Level-locked mix:  python3 tools/mix.py voice.mp3 music.wav sfx.wav [--out mix_raw.wav]
 Voice is untouched (gain 1.0, centred). Music = exactly 50 % of the voice's gated RMS (-6.02 dB).
-SFX = 50 % of the voice's gated RMS, additionally capped so SFX peaks stay <= 0.7x the voice peak.
+SFX = -6.02 dB by default, or --sfx-db N (a video can ask for calmer effects via "sfxDb" in video.json), additionally capped so SFX peaks stay <= 0.7x the voice peak.
 Stems may be mono or stereo (stereo is kept). No ducking, no compression: one linear gain per stem.
 The result is written as 16-bit stereo scaled to a -1 dBFS peak; run.mjs then applies the single loudness gain + limiter."""
 import sys, subprocess, numpy as np
 SR = 48000
-args = [a for a in sys.argv[1:] if not a.startswith("--")]
-out = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else "mix_raw.wav"
-if out in args: args.remove(out)
+argv = sys.argv[1:]; opt = {}
+for k in ("--out", "--sfx-db"):
+    if k in argv: i = argv.index(k); opt[k] = argv[i + 1]; del argv[i:i + 2]
+args = argv; out = opt.get("--out", "mix_raw.wav"); sfx_db = float(opt.get("--sfx-db", -6.02))   # SFX level vs voice (gated RMS); music is always -6.02
 voice_f, music_f, sfx_f = args[:3]
 
 
@@ -39,13 +40,13 @@ music, sfx = fit(music), fit(sfx)
 v, m, s_ = mono(voice), mono(music), mono(sfx)
 vr, vp = gated_rms(v), float(np.abs(v).max())
 gm = 0.5 * vr / gated_rms(m)
-gs = 0.5 * vr / gated_rms(s_)
+gs = 10 ** (sfx_db / 20) * vr / gated_rms(s_)
 sp = float(np.abs(s_).max()) * gs
 if sp > 0.7 * vp: gs *= 0.7 * vp / sp                      # peak cap
 mix = voice + music * gm + sfx * gs
 print(f"voice  gated RMS {db(vr):6.2f} dBFS  peak {db(vp):6.2f} dBFS")
 print(f"music  gated RMS {db(gated_rms(m * gm)):6.2f} dBFS  = {db(gated_rms(m*gm)) - db(vr):+.2f} dB vs voice  (target -6.02)")
-print(f"sfx    gated RMS {db(gated_rms(s_ * gs)):6.2f} dBFS  = {db(gated_rms(s_*gs)) - db(vr):+.2f} dB vs voice  (<= -6.02)   peak {np.abs(s_*gs).max() / vp:.2f}x voice peak (<= 0.70)")
+print(f"sfx    gated RMS {db(gated_rms(s_ * gs)):6.2f} dBFS  = {db(gated_rms(s_*gs)) - db(vr):+.2f} dB vs voice  (target {sfx_db:+.1f})   peak {np.abs(s_*gs).max() / vp:.2f}x voice peak (<= 0.70)")
 pk = float(np.abs(mix).max()); scale = min(1.0, 0.891 / pk)   # constant scale only if needed to avoid clipping; ratios are unchanged
 mix *= scale; fade = int(.04 * SR); mix[:, -fade:] *= np.linspace(1, 0, fade)
 print(f"mix peak {db(pk * scale):.2f} dBFS (constant scale {db(scale):+.2f} dB; run.mjs adds the one linear loudness gain + limiter)")
