@@ -7,5 +7,18 @@
   "tag": "BLUE GROTTO",
   "frame": 5000
  },
- "sfxDb": -12.0
+ "sfxDb": -12.0,
+ "captionKeys": [
+  "lie",
+  "down",
+  "cave",
+  "blue",
+  "glowing",
+  "closes",
+  "entrance",
+  "chain",
+  "reds",
+  "light",
+  "flat"
+ ]
 }

@@ -8,6 +8,7 @@
     "start": "node run.mjs",
     "new": "node tools/new-video.mjs",
     "audio": "node tools/build-audio.mjs",
+    "captions": "python3 tools/captions.py",
     "bench": "node run.mjs --bench",
     "watch": "node tools/dashboard.mjs"
   },

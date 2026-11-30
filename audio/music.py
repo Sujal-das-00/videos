@@ -141,8 +141,9 @@ MOODS = {
 
 
 class Score:
-    def __init__(self, bpm=112, key="D", scale="major_pent", seed=1, swing=0.0):
-        self.bpm, self.key, self.scale, self.swing = bpm, KEYS[key], SCALES[scale], swing
+    def __init__(self, bpm=112, key="D", scale="major_pent", seed=1, swing=0.0, drums=True, fade_in=0.0):
+        """drums=False -> a calm acoustic bed (pad, bass, koto/kalimba, bells, risers) with no percussion. fade_in: seconds of smooth swell at the very start."""
+        self.bpm, self.key, self.scale, self.swing, self.drums, self.fade_in = bpm, KEYS[key], SCALES[scale], swing, drums, fade_in
         self.beat = 60 / bpm; self.step = self.beat / 4; self.rng = np.random.default_rng(seed); self._sections = []
 
     def sections(self, secs_): self._sections = list(secs_)
@@ -171,12 +172,13 @@ class Score:
                     if mood == "build": ramp = 0.45 + 0.55 * min(1, (ts - t0) / max(0.5, t1 - t0))
                     on = lambda key: M[key][s] != "."
                     acc = lambda key: 1.0 if M[key][s] == "X" else 0.75
-                    if on("kick"): bus.add(kick(1), ts, 0.36 * acc("kick") * g * vj(), 0.0)
-                    if on("taiko"): bus.add(taiko(1), ts, 0.30 * g, 0.0, {"hall": 0.35})
-                    if on("snare"): bus.add(clap(1, r), ts, 0.34 * acc("snare") * g * vj(), 0.05, {"plate": 0.35})
-                    if on("hat"): bus.add(hat(1, False, r), ts, 0.20 * acc("hat") * g * ramp * vj(), 0.3)
-                    if on("shaker"): bus.add(shaker(1, r), ts, 0.16 * g * ramp * vj(), -0.3)
-                    if on("block"): bus.add(block(1), ts, 0.22 * g * vj(), 0.18, {"room": 0.15})
+                    D = self.drums
+                    if D and on("kick"): bus.add(kick(1), ts, 0.36 * acc("kick") * g * vj(), 0.0)
+                    if D and on("taiko"): bus.add(taiko(1), ts, 0.30 * g, 0.0, {"hall": 0.35})
+                    if D and on("snare"): bus.add(clap(1, r), ts, 0.34 * acc("snare") * g * vj(), 0.05, {"plate": 0.35})
+                    if D and on("hat"): bus.add(hat(1, False, r), ts, 0.20 * acc("hat") * g * ramp * vj(), 0.3)
+                    if D and on("shaker"): bus.add(shaker(1, r), ts, 0.16 * g * ramp * vj(), -0.3)
+                    if D and on("block"): bus.add(block(1), ts, 0.22 * g * vj(), 0.18, {"room": 0.15})
                     if on("bass"): bus.add(pluck_bass(midi_hz(root), min(0.5, self.step * 3), 1), ts, 0.30 * acc("bass") * g, 0.0)
                     if on("arp"):
                         k = (bar * 3 + s) % 10; deg = [0, 2, 4, 2, 5, 4, 2, 3, 1, 4][k]
@@ -187,11 +189,11 @@ class Score:
                 tb += bar_len; bar += 1
             if mood == "build":                                           # riser + snare roll in the last ~1.8 s
                 rd = min(1.9, t1 - t0); tail.add(riser(rd, r), t1 - rd, 0.30, 0.0, {"hall": 0.15})
-                nroll = int(rd / (self.step / 2))
+                nroll = int(rd / (self.step / 2)) if self.drums else 0
                 for k in range(nroll):
                     u = k / max(1, nroll - 1); tt_ = t1 - rd + k * (self.step / 2)
                     if tt_ < t1 - 0.02: bus.add(snare(1, r), tt_, 0.10 + 0.22 * u, 0.0, {"plate": 0.2})
-            elif mood in ("drive", "groove"):                             # end-of-section fill
+            elif self.drums and mood in ("drive", "groove"):                             # end-of-section fill
                 for k, (dt, g_) in enumerate([(0.30, 0.18), (0.22, 0.24), (0.14, 0.30), (0.07, 0.36)]):
                     if t1 - dt > t0: bus.add(snare(1, r), t1 - dt, g_, 0.0, {"plate": 0.25})
         dry = bus.render()
@@ -199,8 +201,10 @@ class Score:
             for (t0, t1, mood) in self._sections:
                 if mood in ("silent", "drone") and t0 > 0.5:
                     i = secs(t0); fo = secs(0.05); dry[:, i - fo:i] *= np.linspace(1, 0, fo); dry[:, i:] = 0
-        out = dry + tail.render()
-        return out[:, : secs(duration)]
+        out = (dry + tail.render())[:, : secs(duration)]
+        if self.fade_in > 0:
+            n = secs(self.fade_in); u = np.linspace(0, 1, n); out[:, :n] *= (u * u * (3 - 2 * u))          # smoothstep swell
+        return out
 
     def _drone(self, bus, t0, t1):
         d = t1 - t0; root = 12 * 2 + self.key

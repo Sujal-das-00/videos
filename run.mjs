@@ -9,6 +9,7 @@
 //   --port N        dashboard port (default 8765)       --no-open  do not open the browser
 //   --bench         time one frame (software vs GPU) and exit
 //   --dry           only check the laptop and print the plan
+//   --no-captions   encode without the burned-in captions (captions.ass)
 //   --no-encode     render frames only                  --encode-only  skip rendering, just encode frames/ -> MP4
 //   --title "Name"  output name (default "Japan Tipping")  --chunk N  frames per work unit (default 36)
 import { spawn, spawnSync, execSync } from 'child_process'; import fs from 'fs'; import os from 'os'; import path from 'path';
@@ -111,12 +112,18 @@ if (!has('--no-encode')) {
   if (missing.length) die(`${missing.length} frames missing (first: ${missing.slice(0, 8).join(', ')}). Render them first.`);
   fs.mkdirSync('out', { recursive: true });
   const out = `out/${TITLE.replace(/\s+/g, '-')}.mp4`, ffm = (a, o = {}) => spawnSync('ffmpeg', ['-hide_banner', '-nostats', ...a], { encoding: 'utf8', maxBuffer: 1 << 26, ...o });
+  const assOk = /\bass\b/.test(spawnSync('ffmpeg', ['-hide_banner', '-filters'], { encoding: 'utf8' }).stdout || '');
+  const useCaps = fs.existsSync('captions.ass') && !has('--no-captions') && assOk;
+  if (fs.existsSync('captions.ass') && !has('--no-captions') && !assOk) console.log(C.y('! this ffmpeg has no subtitle renderer (libass): encoding WITHOUT captions. Install a full ffmpeg build to get them.'));
+  const fontsRel = path.relative(process.cwd(), path.join(ROOT, 'assets', 'fonts')).split(path.sep).join('/');
+  const capArgs = useCaps ? ['-vf', `ass=captions.ass:fontsdir=${fontsRel}`] : [];
+  console.log(useCaps ? C.g('  captions: burning in captions.ass') : '  captions: none');
   console.log('Encoding… (one linear gain to about -14 LUFS + a -1 dBFS peak limiter; the voice is never edited)');
   const lu = (f, extra = []) => { const r = ffm(['-i', f, ...extra, '-af', 'ebur128', '-f', 'null', '-']); const m = [...(r.stderr || '').matchAll(/I:\s+(-?\d+(?:\.\d+)?)\s+LUFS/g)]; return m.length ? +m[m.length - 1][1] : null; };
   const I = lu('mix_raw.wav'); if (I == null) die('could not measure loudness');
   const gain = (-14 - I).toFixed(2); console.log(`  measured ${I} LUFS → gain ${gain} dB`);
   let r = ffm(['-y', '-i', 'mix_raw.wav', '-af', `volume=${gain}dB,alimiter=limit=0.891:attack=2:release=50:level=disabled`, '-ar', '48000', '-ac', '2', 'mix.wav']); if (r.status) die('audio step failed\n' + r.stderr.slice(-400));
-  r = ffm(['-y', '-framerate', '30', '-i', `${FR}/f%04d.jpg`, '-i', 'mix.wav', '-map', '0:v:0', '-map', '1:a:0', '-frames:v', String(TOTAL), '-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out]);
+  r = ffm(['-y', '-framerate', '30', '-i', `${FR}/f%04d.jpg`, '-i', 'mix.wav', '-map', '0:v:0', '-map', '1:a:0', ...capArgs, '-frames:v', String(TOTAL), '-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out]);
   if (r.status) die('video encode failed\n' + r.stderr.slice(-600));
   const pr = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration:stream=width,height,r_frame_rate', '-of', 'compact', out], { encoding: 'utf8' }); console.log('  ' + pr.stdout.trim().replace(/\n/g, ' | '));
   const qa = ffm(['-i', out, '-vf', 'freezedetect=n=0.0005:d=0.4,blackdetect=d=0.05', '-an', '-f', 'null', '-']), bad = (qa.stderr || '').split('\n').filter((l) => /freeze_start|black_start/.test(l));

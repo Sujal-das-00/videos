@@ -6,14 +6,13 @@ from kit import Score, Foley, render_stems
 
 DURATION = 1134 / 30
 F = lambda frame: frame / 30
-score = Score(bpm=104, key="G", scale="major_pent", seed=4)
+score = Score(bpm=96, key="G", scale="major_pent", seed=4, drums=False, fade_in=3.0)   # calm acoustic bed, no percussion, smooth swell-in
 score.sections([
-    (0.00, 7.00, "groove"),        # sunny Capri, the chase-free playful opening
-    (7.00, 10.70, "light"),        # everyone squeezes in: comic pizzicato
+    (0.00, 10.70, "warm"),         # soft pad, gentle plucks: sunny Capri
     (10.70, 17.30, "drone"),       # music stops on "heads down!": hushed, only the cave and the chain
-    (17.30, 19.36, "build"),       # "and then the cave opens up..."
-    (19.36, 31.00, "warm"),        # glowing blue: awe, bells, pad, soft pulse
-    (31.00, 34.27, "light"),        # waves too rough: wobbly comic
+    (17.30, 19.36, "build"),       # "and then the cave opens up..." (pad + rising plucks, no drums)
+    (19.36, 31.00, "warm"),        # glowing blue: awe, bells, pad
+    (31.00, 34.27, "light"),       # waves too rough
     (34.27, DURATION, "warm"),     # best view in Capri
 ])
 fx = Foley(seed=6)
