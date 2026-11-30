@@ -1,10 +1,10 @@
-// "Don't tip in Japan" — shot plan timed to voice.mp3 (38.27 s = 1148 frames @ 30 fps). See ../PLAN.md.
+// "Don't tip in Japan" — shot plan timed to voice.mp3 (38.27 s = 1148 frames @ 30 fps). See PLAN.md.
 // Phrase times (s): 0.00-3.03 hook | 3.42-4.25 finish dinner | 4.46-5.74 leave cash | 5.89-6.47 walk out | 6.83-10.88 waiter sprinting |
 // 11.24-12.12 not angry | 12.49-13.48 thinks you forgot | 13.94-15.18 taxis | 15.51-18.48 coins back | 18.82-19.18 Why? |
 // 19.54-23.75 standard / not a favor | 24.14-28.32 service charge | 28.71-32.93 tour guide + envelope | 33.31-35.15 best tip? |
 // 35.58-36.35 Two words | 36.79-38.10 Arigatou gozaimasu.
 // SCREEN-RIGHT NOTE: with the camera looking toward +z (izakaya shots) screen-right is -x, so "running right" = decreasing x.
-import { M, camFromKeys, idle, blinkAt, q, clamp, lerp, ramp } from './motion.js';
+import { M, camFromKeys, idle, blinkAt, q, clamp, lerp, ramp } from '../../engine/motion.js';
 
 export const FPS = 30, TOTAL = 1148, DECK = 0;
 export const SHOTS = [

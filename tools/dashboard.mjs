@@ -9,7 +9,7 @@ export function startDashboard({ proj = process.cwd(), port = 8765, lan = false 
   const FR = path.join(proj, 'frames'), OUT = path.join(proj, 'out');
   const storyInfo = () => {
     try {
-      const s = fs.readFileSync(path.join(proj, 'web', 'story.js'), 'utf8');
+      const s = fs.readFileSync(path.join(proj, 'story.js'), 'utf8');
       const total = +s.match(/TOTAL\s*=\s*(\d+)/)[1];
       const shots = [...s.matchAll(/id:\s*'(\w+)',\s*a:\s*(\d+),\s*b:\s*(\d+)/g)].map((m) => ({ id: m[1], a: +m[2], b: +m[3] })).filter((x) => x.b < 4000);
       return { total, shots };

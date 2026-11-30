@@ -1,17 +1,15 @@
 {
-  "name": "japan-tipping-short",
-  "version": "1.0.0",
+  "name": "cartoon-shorts",
+  "version": "2.0.0",
   "private": true,
-  "description": "Vertical cartoon short: Don't tip in Japan (three.js frames rendered in headless Chrome, 1080x1920 @ 30 fps)",
+  "description": "Vertical cartoon shorts (flat 2D bean-head characters in an inked 3D world). One shared engine, one folder per video.",
   "type": "module",
   "scripts": {
     "start": "node run.mjs",
+    "new": "node tools/new-video.mjs",
+    "audio": "node tools/build-audio.mjs",
     "bench": "node run.mjs --bench",
-    "watch": "node dashboard.mjs . 8765 --lan",
-    "test-frame": "node render.mjs frames 0",
-    "render": "node render.mjs frames 0-1147"
+    "watch": "node tools/dashboard.mjs"
   },
-  "dependencies": {
-    "playwright": "^1.48.0"
-  }
+  "dependencies": { "playwright": "^1.48.0" }
 }

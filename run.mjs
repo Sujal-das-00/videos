@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // One command: check the laptop -> render all frames on all CPU cores -> encode the MP4, with a live speed monitor.
-//   node run.mjs                 (or: npm start)
+//   node run.mjs <video>         e.g.  node run.mjs japan-tipping      (or: npm start -- japan-tipping)
+//   node run.mjs                 lists the videos (and runs the only one if there is just one)
 // Options:
 //   --workers N     parallel Chrome renderers (default: auto from CPU cores + RAM)
 //   --gpu           use the GPU instead of software WebGL (try --bench first)
@@ -11,16 +12,27 @@
 //   --no-encode     render frames only                  --encode-only  skip rendering, just encode frames/ -> MP4
 //   --title "Name"  output name (default "Japan Tipping")  --chunk N  frames per work unit (default 36)
 import { spawn, spawnSync, execSync } from 'child_process'; import fs from 'fs'; import os from 'os'; import path from 'path';
-import { fileURLToPath } from 'url'; import { startDashboard } from './dashboard.mjs';
+import { fileURLToPath } from 'url'; import { startDashboard } from './tools/dashboard.mjs';
 
-const ROOT = path.dirname(fileURLToPath(import.meta.url)); process.chdir(ROOT);
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2), has = (f) => argv.includes(f), val = (f, d) => { const i = argv.indexOf(f); return i >= 0 && argv[i + 1] ? argv[i + 1] : d; };
 const C = { b: (s) => `\x1b[1m${s}\x1b[0m`, g: (s) => `\x1b[32m${s}\x1b[0m`, y: (s) => `\x1b[33m${s}\x1b[0m`, r: (s) => `\x1b[31m${s}\x1b[0m`, d: (s) => `\x1b[2m${s}\x1b[0m` };
 const die = (m) => { console.log(C.r('✗ ' + m)); process.exit(1); };
 const fmt = (s) => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h}h ${m}m` : m ? `${m}m ${s % 60}s` : `${s}s`; };
-const story = fs.readFileSync('web/story.js', 'utf8');
+const VALUE_FLAGS = new Set(['--workers', '--port', '--title', '--chunk', '--total']);
+const positional = argv.filter((a, i) => !a.startsWith('--') && !VALUE_FLAGS.has(argv[i - 1]));
+const videos = fs.existsSync(path.join(ROOT, 'videos')) ? fs.readdirSync(path.join(ROOT, 'videos')).filter((n) => !n.startsWith('_') && fs.existsSync(path.join(ROOT, 'videos', n, 'story.js'))) : [];
+const VIDEO = positional[0] || (videos.length === 1 ? videos[0] : null);
+if (!VIDEO) { console.log(C.b('\nVideos in this repo:') + '\n  ' + (videos.join('\n  ') || '(none yet - create one with: npm run new -- my-video)') + '\n\nRun one:  node run.mjs <video>'); process.exit(0); }
+if (!videos.includes(VIDEO)) die(`no such video "${VIDEO}". Available: ${videos.join(', ') || 'none'}`);
+const VDIR = path.join(ROOT, 'videos', VIDEO), RENDER = path.join(ROOT, 'tools', 'render.mjs');
+let META = {}; try { META = JSON.parse(fs.readFileSync(path.join(VDIR, 'video.json'), 'utf8')); } catch {}
+// one-time migration: older layout kept frames/ in the repo root
+if (VIDEO === 'japan-tipping' && fs.existsSync(path.join(ROOT, 'frames')) && !fs.existsSync(path.join(VDIR, 'frames'))) { fs.renameSync(path.join(ROOT, 'frames'), path.join(VDIR, 'frames')); console.log(C.g('✓ moved existing frames/ into videos/japan-tipping/frames')); }
+process.chdir(VDIR);
+const story = fs.readFileSync('story.js', 'utf8');
 const TOTAL = +val('--total', story.match(/TOTAL\s*=\s*(\d+)/)[1]);
-const TITLE = val('--title', 'Japan Tipping');
+const TITLE = val('--title', META.title || VIDEO);
 const FR = 'frames', pad = (n) => `f${String(n).padStart(4, '0')}.jpg`;
 const have = () => { const s = new Set(); try { for (const n of fs.readdirSync(FR)) { const m = /^f(\d{4})\.jpg$/.exec(n); if (m && fs.statSync(path.join(FR, n)).size > 0) s.add(+m[1]); } } catch {} return s; };
 
@@ -28,21 +40,23 @@ const have = () => { const s = new Set(); try { for (const n of fs.readdirSync(F
 console.log(C.b(`\n=== ${TITLE}: render ${TOTAL} frames (1080x1920 @ 30 fps) ===`));
 const nodeMajor = +process.versions.node.split('.')[0]; if (nodeMajor < 18) die(`Node ${process.versions.node} is too old; install Node 18+`);
 const ff = spawnSync('ffmpeg', ['-version'], { encoding: 'utf8' }); if (ff.error || ff.status !== 0) die('ffmpeg not found. Install it (Windows: winget install ffmpeg · macOS: brew install ffmpeg · Linux: sudo apt install ffmpeg) and run again.');
-for (const f of ['voice.mp3', 'mix_raw.wav', 'web/main.js', 'render.mjs']) if (!fs.existsSync(f)) die(`missing ${f} (is this the full repo?)`);
-if (!fs.existsSync('node_modules/playwright')) { console.log('Installing playwright (one-time)…'); const r = spawnSync('npm', ['install'], { stdio: 'inherit', shell: true }); if (r.status !== 0) die('npm install failed'); }
+for (const f of ['voice.mp3', 'mix_raw.wav', 'story.js', 'world.js', RENDER, path.join(ROOT, 'engine', 'main.js')]) if (!fs.existsSync(f)) die(`missing ${path.relative(ROOT, path.resolve(f))} (is this the full repo? mix_raw.wav comes from: npm run audio -- ${VIDEO})`);
+if (!fs.existsSync(path.join(ROOT, 'node_modules', 'playwright'))) { console.log('Installing playwright (one-time)…'); const r = spawnSync('npm', ['install'], { stdio: 'inherit', shell: true, cwd: ROOT }); if (r.status !== 0) die('npm install failed'); }
 const CHROMES = [process.env.CHROME, '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', 'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe'].filter(Boolean);
 let chrome = CHROMES.find((c) => fs.existsSync(c));
-if (!chrome) { console.log(C.y('Chrome not found - downloading Playwright\'s Chromium (about 150 MB, one-time)…')); const r = spawnSync('npx', ['playwright', 'install', 'chromium'], { stdio: 'inherit', shell: true }); if (r.status !== 0) die('could not get a browser. Install Google Chrome or set CHROME=/path/to/chrome'); }
+if (!chrome) { console.log(C.y('Chrome not found - downloading Playwright\'s Chromium (about 150 MB, one-time)…')); const r = spawnSync('npx', ['playwright', 'install', 'chromium'], { stdio: 'inherit', shell: true, cwd: ROOT }); if (r.status !== 0) die('could not get a browser. Install Google Chrome or set CHROME=/path/to/chrome'); }
 const cpus = os.cpus().length, memGB = os.totalmem() / 2 ** 30;
 const auto = Math.max(1, Math.min(Math.floor(cpus / 4), Math.floor(memGB / 2.5), 4));
 const workers = Math.max(1, +val('--workers', auto)), GPU = has('--gpu');
 console.log(`${C.g('✓')} ${os.cpus()[0].model.trim()} · ${cpus} threads · ${memGB.toFixed(1)} GB RAM · ${process.platform}`);
 console.log(`${C.g('✓')} browser: ${chrome || 'Playwright Chromium'} · ffmpeg ok · mode: ${GPU ? 'GPU' : 'CPU (software WebGL)'} · workers: ${workers}${has('--workers') ? '' : C.d(' (auto)')}`);
 
+{ const pr = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', 'voice.mp3'], { encoding: 'utf8' }); const want = Math.round(parseFloat(pr.stdout) * 30);
+  if (want && Math.abs(want - TOTAL) > 1 && !has('--total')) console.log(C.y(`! voice.mp3 is ${(want / 30).toFixed(2)} s = ${want} frames but story.js says TOTAL = ${TOTAL}. Update TOTAL (and the shot list) so picture and sound end together.`)); }
 // ---------- helpers ----------
 const renderChunk = (a, b, id) => new Promise((resolve) => {
-  const p = spawn(process.execPath, ['render.mjs', FR, `${a}-${b}`, '1', '0.95'], { env: { ...process.env, RESUME: '1', ...(GPU ? { GPU: '1' } : {}) }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const p = spawn(process.execPath, [RENDER, VIDEO, `${a}-${b}`, '1', '0.95'], { env: { ...process.env, RESUME: '1', ...(GPU ? { GPU: '1' } : {}) }, stdio: ['ignore', 'pipe', 'pipe'] });
   let err = ''; const onData = (d) => { for (const l of String(d).split('\n')) { if (/^ERR|page error|Error:/.test(l)) err += l + '\n'; const m = /^renderer: (.*)/.exec(l); if (m && !rendererShown) { rendererShown = true; const soft = /swiftshader|llvmpipe|software/i.test(m[1]); console.log(`\n  WebGL renderer: ${m[1]} ${soft ? (GPU ? C.y('<- still software! the GPU is not being used (see README: GPU troubleshooting)') : C.d('(software = CPU)')) : C.g('<- real GPU')}`); } } };
   p.stdout.on('data', onData); p.stderr.on('data', onData); children.add(p);
   p.on('close', (code) => { children.delete(p); resolve({ code, err }); });
@@ -55,7 +69,7 @@ process.on('exit', cleanup);
 if (has('--bench')) {
   console.log('\nBenchmark: one frame each (startup excluded)…');
   for (const mode of ['CPU', 'GPU']) {
-    const r = spawnSync(process.execPath, ['render.mjs', path.join(os.tmpdir(), 'bench_frames'), '40'], { env: { ...process.env, ...(mode === 'GPU' ? { GPU: '1' } : {}) }, encoding: 'utf8' });
+    const r = spawnSync(process.execPath, [RENDER, VIDEO, '40'], { env: { ...process.env, OUT: path.join(os.tmpdir(), 'bench_frames'), ...(mode === 'GPU' ? { GPU: '1' } : {}) }, encoding: 'utf8' });
     const m = /done 1 frames, ([\d.]+) s\/frame/.exec(r.stdout || ''), rr = /renderer: (.*)/.exec(r.stdout || ''); console.log(`  ${mode}: ${m ? m[1] + ' s/frame' : C.r('failed')}   [${rr ? rr[1] : '?'}]`);
   }
   console.log('Use the faster one (add --gpu for GPU). For CPU mode try --workers 2 or 3 on a many-core CPU.'); process.exit(0);
@@ -64,7 +78,7 @@ if (has('--dry')) { console.log(`\nPlan: ${TOTAL - have().size} of ${TOTAL} fram
 
 // ---------- 2. render ----------
 if (!has('--encode-only')) {
-  const dash = startDashboard({ proj: ROOT, port: +val('--port', 8765), lan: has('--lan') });
+  const dash = startDashboard({ proj: VDIR, port: +val('--port', 8765), lan: has('--lan') });
   console.log(`\n${C.b('Live monitor:')} ${dash.urls.join('   ')}${has('--lan') ? C.d('   (open the 2nd address from your phone / other laptop on the same Wi-Fi)') : C.d('   (add --lan to watch from another device)')}`);
   if (!has('--no-open')) { try { if (process.platform === 'win32') spawn('cmd', ['/c', 'start', '', dash.urls[0]], { detached: true, stdio: 'ignore' }).unref(); else spawn(process.platform === 'darwin' ? 'open' : 'xdg-open', [dash.urls[0]], { detached: true, stdio: 'ignore' }).unref(); } catch {} }
   fs.mkdirSync(FR, { recursive: true }); fs.writeFileSync('render.lock', JSON.stringify({ pid: process.pid, start: Date.now(), workers }));

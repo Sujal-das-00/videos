@@ -1,63 +1,46 @@
-# Don't tip in Japan — cartoon short (1080×1920, 30 fps, 38.27 s)
+# Cartoon shorts (1080×1920, 30 fps)
 
-Flat 2D bean-head characters in an inked 3D Tokyo street, drawn with three.js in headless Chrome. Every frame is a pure
-function of its frame number, so frames can be rendered on any machine, in any order, in parallel.
+Flat 2D bean-head characters in an inked 3D world, drawn with three.js in headless Chrome. **One shared engine, one folder per video.**
 
-## Render it on a new laptop (one command)
-Install once: **Node 18+**, **Google Chrome**, **ffmpeg** (Windows: `winget install ffmpeg` · macOS: `brew install ffmpeg` · Linux: `sudo apt install ffmpeg`).
-```bash
-git clone https://github.com/Sujal-das-00/videos.git japan-tipping
-cd japan-tipping
-node run.mjs            # same as: npm start
 ```
-That one command checks the laptop, installs what is missing, renders all 1148 frames on all CPU cores, opens a **live monitor**
-in your browser and, at the end, encodes `out/Japan-Tipping.mp4` (with a frozen/black-frame check and loudness check).
-
-* **Live speed in the terminal:** a progress line with %, s/frame, frames/min, ETA and elapsed.
-* **Live speed in the browser:** http://localhost:8765 — progress per shot, s/frame chart, newest frame, and a 30 fps playback of what is rendered so far.
-* **Watch from your phone / another laptop** on the same Wi-Fi: `node run.mjs --lan` prints an address like `http://192.168.1.23:8765`.
-* **Stopped or crashed?** Run the same command again; finished frames are kept.
-
-### Make it faster
-| command | what it does |
-|---|---|
-| `node run.mjs --bench` | times one frame on CPU vs GPU so you can pick |
-| `node run.mjs --gpu` | use the GPU (often 5–20× faster than CPU) |
-| `node run.mjs --workers 3` | more parallel Chrome renderers (default is auto from cores + RAM; ~2.5 GB RAM each) |
-
-
-## Slow? Check this first (speed troubleshooting)
-1. **Which renderer is Chrome using?** The first lines of a run print `WebGL renderer: …`. `SwiftShader`/`llvmpipe` = software (CPU), which is slow
-   (about 8–10 s per frame per CPU on an old laptop). A name like `NVIDIA…`, `Intel(R) Iris/UHD…`, `Apple M…`, `AMD Radeon…` = real GPU = fast.
-2. **Use the GPU:** `node run.mjs --bench` (CPU vs GPU timing), then `node run.mjs --gpu --workers 2`. With a GPU, 1–2 workers is enough
-   because workers share the same GPU; more workers only help in CPU mode.
-3. **Still says SwiftShader with `--gpu`?** Update the graphics driver, make sure Chrome (not a remote desktop session) is on the real GPU
-   (Windows: Settings → Display → Graphics → Google Chrome → High performance), and try: `CHROME_ARGS="--use-angle=d3d11" node run.mjs --gpu`
-   (Windows), `CHROME_ARGS="--use-angle=metal"` (macOS), `CHROME_ARGS="--use-angle=gl"` or `--use-gl=egl` (Linux).
-4. **Laptop settings:** plug in the charger and pick the High-performance power plan; close heavy apps and browser tabs (the dashboard tab is light).
-5. **CPU mode on many threads:** try `--workers 3` or `4`; watch the dashboard's frames/min and keep the number that is highest.
-
-### Other options
-`--no-encode` frames only · `--encode-only` just make the MP4 from `frames/` · `--title "Name"` · `--no-open` · `--port N` · `--dry` check only.
-If Chrome is somewhere unusual: `CHROME="/path/to/chrome" node run.mjs`.
-
-## Split between two laptops
-```bash
-node render.mjs frames 0-573        # laptop A
-node render.mjs frames 574-1147     # laptop B
+engine/            shared renderer, ink + lens post, characters (cast/), painters, motion helpers, three.js
+audio/             shared sound engine (instruments, composer, SFX library, reverb)  — authoring machine only
+tools/             render.mjs · dashboard.mjs · mix.py · build-audio.mjs · new-video.mjs · thumb.py · timing.py
+videos/
+  japan-tipping/   story.js · world.js · script.txt · voice.mp3 · audio.py · mix_raw.wav · PLAN.md · youtube.md · out/thumbnail.png
+  _template/       starting point for a new video
+run.mjs            one command: check laptop → render on all cores → live monitor → encode MP4
+package.json       one node_modules for everything (playwright)
 ```
-Copy every `fNNNN.jpg` into one `frames/` folder (zip them, or use a GitHub Release / cloud drive — frames are not committed), then `node run.mjs --encode-only`.
 
-## What is in the repo
-| path | what |
-|---|---|
-| `run.mjs` | the one-command runner (checks, parallel render, monitor, encode) |
-| `dashboard.mjs` | live monitor (also `npm run watch`) |
-| `web/` | engine (`main.js`), the Tokyo world, cast (`roman.js` → `toon.js`), shot plan + cameras (`story.js`), painters, vendored three.js r160 |
-| `voice.mp3`, `script.txt` | ElevenLabs narration (never edited) and its text |
-| `mix_raw.wav` | finished sound mix (voice + music + SFX at −6 dB vs voice); rebuild with `python3 audio.py && python3 mix.py voice.mp3 music.wav sfx.wav` (needs numpy) |
-| `render.mjs`, `finish.sh` | single-process frame renderer; `finish.sh` is the old bash encoder (run.mjs does the same in Node) |
-| `thumb.py`, `out/thumbnail.png` | thumbnail composer and result (frame 5000 is the thumbnail still, not part of the video) |
-| `PLAN.md` | shot table and what the reference videos taught |
+## Render a video (any laptop)
+Install once: Node 18+, Google Chrome, ffmpeg. Then:
+```bash
+git clone https://github.com/Sujal-das-00/videos.git && cd videos
+node run.mjs japan-tipping        # lists videos if you give no name
+```
+Live speed: terminal progress line + http://localhost:8765 (`--lan` to watch from your phone). Resume = run the same command again.
+Faster: `node run.mjs --bench`, then `--gpu` and/or `--workers N`. Slow? see "speed troubleshooting" below.
+Old repo layout had `frames/` in the root — `run.mjs` moves it into `videos/japan-tipping/frames` automatically on the first run.
 
-After editing the cast (`web/roman.js`) rebuild the bundle: `cat web/toonbase.js web/roman.js > web/toon.js`.
+## Make a new video (authoring machine)
+```bash
+npm run new -- my-video "My Video"        # copies videos/_template → videos/my-video
+# 1 script.txt + voice.mp3 (ElevenLabs)   2 python3 tools/timing.py … (phrase times)
+# 3 story.js (shots/cameras/actors) + world.js (the 3D set)   4 node tools/render.mjs my-video "0,60,120"  (look-check stills)
+# 5 audio.py (music sections + SFX cues), then:  npm run audio -- my-video     → mix_raw.wav (levels locked to the voice)
+# 6 commit + push, then render anywhere:  node run.mjs my-video
+```
+
+## Sound engine (audio/)
+`from kit import Score, Foley, render_stems` in a video's `audio.py`.
+* **Score** — cuts music to picture: `(start, end, mood)` sections (`drive groove light warm build drone silent`) start on a downbeat; koto/kalimba/marimba/bell, pad, bass, taiko/kick/clap/hat/shaker, risers, fills, hard stop for the twist.
+* **Foley** — footsteps, whooshes, paper, coins, register, bells, sparkles, pops, boing, thunk/boom/sting, hiss, slide, engine idle, quiet air/night/wind beds.
+* Plate/room/hall reverb, static EQ (a fixed dip where speech lives — not ducking), stereo. `tools/mix.py` locks music to −6 dB and SFX ≤ −6 dB (peaks ≤ 0.7× voice) against the voice; `run.mjs` adds the one linear gain to ≈ −14 LUFS + −1 dBFS limiter.
+* Needs Python 3 + numpy + scipy on the authoring machine only; render machines use the committed `mix_raw.wav`.
+
+## Speed troubleshooting
+First run lines print `WebGL renderer: …`. SwiftShader/llvmpipe = CPU (slow). Real GPU names = fast. `GPU=1`/`--gpu`; if it still says SwiftShader update the driver / set Chrome to High performance (Windows Graphics settings) / try `CHROME_ARGS="--use-angle=d3d11|metal|gl"`. Plug in the charger. CPU mode on many threads: try `--workers 3`.
+
+## Notes
+Frames are pure functions of the frame number (identical on every machine; split ranges across laptops with `node tools/render.mjs <video> 0-573`). After editing `engine/cast/roman.js` nothing else is needed — `engine/cast/toon.js` is rebuilt automatically.
