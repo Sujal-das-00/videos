@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Level-locked mix:  python3 tools/mix.py voice.mp3 music.wav sfx.wav [--out mix_raw.wav]
+"""Level-locked mix:  python3 tools/mix.py voice.mp3 music.wav sfx.wav [--out mix_raw.wav] [--no-music]
 Voice is untouched (gain 1.0, centred). Music = exactly 50 % of the voice's gated RMS (-6.02 dB).
 SFX = -6.02 dB by default, or --sfx-db N (a video can ask for calmer effects via "sfxDb" in video.json), additionally capped so SFX peaks stay <= 0.7x the voice peak.
 Stems may be mono or stereo (stereo is kept). No ducking, no compression: one linear gain per stem.
@@ -7,6 +7,8 @@ The result is written as 16-bit stereo scaled to a -1 dBFS peak; run.mjs then ap
 import sys, subprocess, numpy as np
 SR = 48000
 argv = sys.argv[1:]; opt = {}
+no_music = "--no-music" in argv                              # video.json "music": false -> voice + SFX only
+if no_music: argv.remove("--no-music")
 for k in ("--out", "--sfx-db"):
     if k in argv: i = argv.index(k); opt[k] = argv[i + 1]; del argv[i:i + 2]
 args = argv; out = opt.get("--out", "mix_raw.wav"); sfx_db = float(opt.get("--sfx-db", -6.02))   # SFX level vs voice (gated RMS); music is always -6.02
@@ -39,7 +41,7 @@ fit = lambda s: np.pad(s, ((0, 0), (0, max(0, N - s.shape[1]))))[:, :N]
 music, sfx = fit(music), fit(sfx)
 v, m, s_ = mono(voice), mono(music), mono(sfx)
 vr, vp = gated_rms(v), float(np.abs(v).max())
-gm = 0.5 * vr / gated_rms(m)
+gm = 0.0 if no_music else 0.5 * vr / gated_rms(m)
 gs = 10 ** (sfx_db / 20) * vr / gated_rms(s_)
 sp = float(np.abs(s_).max()) * gs
 if sp > 0.7 * vp: gs *= 0.7 * vp / sp                      # peak cap

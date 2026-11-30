@@ -8,5 +8,5 @@ if (!fs.existsSync(path.join(dir, 'voice.mp3'))) { console.log(`videos/${v}/voic
 const py = process.platform === 'win32' ? 'python' : 'python3';
 let r = spawnSync(py, ['audio.py'], { cwd: dir, stdio: 'inherit' }); if (r.status) process.exit(r.status);
 let meta = {}; try { meta = JSON.parse(fs.readFileSync(path.join(dir, 'video.json'), 'utf8')); } catch {}
-r = spawnSync(py, [path.join(ROOT, 'tools', 'mix.py'), 'voice.mp3', 'music.wav', 'sfx.wav', '--out', 'mix_raw.wav', ...(meta.sfxDb != null ? ['--sfx-db', String(meta.sfxDb)] : [])], { cwd: dir, stdio: 'inherit' }); if (r.status) process.exit(r.status);
+r = spawnSync(py, [path.join(ROOT, 'tools', 'mix.py'), 'voice.mp3', 'music.wav', 'sfx.wav', '--out', 'mix_raw.wav', ...(meta.sfxDb != null ? ['--sfx-db', String(meta.sfxDb)] : []), ...(meta.music === false ? ['--no-music'] : [])], { cwd: dir, stdio: 'inherit' }); if (r.status) process.exit(r.status);
 console.log(`\nDone: videos/${v}/mix_raw.wav  (commit it; \`node run.mjs ${v}\` encodes with it)`);

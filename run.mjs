@@ -34,6 +34,7 @@ process.chdir(VDIR);
 const story = fs.readFileSync('story.js', 'utf8');
 const TOTAL = +val('--total', story.match(/TOTAL\s*=\s*(\d+)/)[1]);
 const TITLE = val('--title', META.title || VIDEO);
+const OUTNAME = TITLE.replace(/[<>:"\/\\|?*]+/g, '').replace(/\s+/g, '-');   // never put characters like ':' in the file name (Windows turns it into a hidden stream and no .mp4 appears)
 const FR = 'frames', pad = (n) => `f${String(n).padStart(4, '0')}.jpg`;
 const have = () => { const s = new Set(); try { for (const n of fs.readdirSync(FR)) { const m = /^f(\d{4})\.jpg$/.exec(n); if (m && fs.statSync(path.join(FR, n)).size > 0) s.add(+m[1]); } } catch {} return s; };
 
@@ -75,7 +76,7 @@ if (has('--bench')) {
   }
   console.log('Use the faster one (add --gpu for GPU). For CPU mode try --workers 2 or 3 on a many-core CPU.'); process.exit(0);
 }
-if (has('--dry')) { console.log(`\nPlan: ${TOTAL - have().size} of ${TOTAL} frames left → ${workers} worker(s) → encode out/${TITLE.replace(/\s+/g, '-')}.mp4`); process.exit(0); }
+if (has('--dry')) { console.log(`\nPlan: ${TOTAL - have().size} of ${TOTAL} frames left → ${workers} worker(s) → encode out/${OUTNAME}.mp4`); process.exit(0); }
 
 // ---------- 2. render ----------
 if (!has('--encode-only')) {
@@ -111,7 +112,7 @@ if (!has('--no-encode')) {
   const h = have(), missing = []; for (let i = 0; i < TOTAL; i++) if (!h.has(i)) missing.push(i);
   if (missing.length) die(`${missing.length} frames missing (first: ${missing.slice(0, 8).join(', ')}). Render them first.`);
   fs.mkdirSync('out', { recursive: true });
-  const out = `out/${TITLE.replace(/\s+/g, '-')}.mp4`, ffm = (a, o = {}) => spawnSync('ffmpeg', ['-hide_banner', '-nostats', ...a], { encoding: 'utf8', maxBuffer: 1 << 26, ...o });
+  const out = `out/${OUTNAME}.mp4`, ffm = (a, o = {}) => spawnSync('ffmpeg', ['-hide_banner', '-nostats', ...a], { encoding: 'utf8', maxBuffer: 1 << 26, ...o });
   const assOk = /\bass\b/.test(spawnSync('ffmpeg', ['-hide_banner', '-filters'], { encoding: 'utf8' }).stdout || '');
   const useCaps = fs.existsSync('captions.ass') && !has('--no-captions') && assOk;
   if (fs.existsSync('captions.ass') && !has('--no-captions') && !assOk) console.log(C.y('! this ffmpeg has no subtitle renderer (libass): encoding WITHOUT captions. Install a full ffmpeg build to get them.'));

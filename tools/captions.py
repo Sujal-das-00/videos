@@ -36,7 +36,9 @@ for a, b in PH:
 
 # 2) cards: up to 3 words / 16 characters, break after punctuation
 cards, cur = [], []
+MAXC = META.get("captionMaxChars")      # optional: never let a card get wider than this many characters (default: old behaviour)
 for w in words:
+    if MAXC and cur and sum(len(x["w"]) for x in cur) + len(cur) + len(w["w"]) > int(MAXC): cards.append(cur); cur = []
     cur.append(w); chars = sum(len(c["w"]) for c in cur) + len(cur) - 1
     if len(cur) >= 3 or re.search(r"[.!?…]$", w["w"]) or (re.search(r",$", w["w"]) and len(cur) >= 2) or chars > 15: cards.append(cur); cur = []
 if cur: cards.append(cur)
