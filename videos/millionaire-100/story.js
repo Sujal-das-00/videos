@@ -5,7 +5,7 @@
 // 1074-1202 "You see, a million is just a big number. What matters is what it buys." (MAN) | 1214-1300 Hanoi, a beer | 1310-1403 brewed that morning, 5-10k dong a glass | 1412-1481 a hundred glasses |
 // 1491-1545 a round for the street | 1556-1620 by midnight, everyone knows his name | 1633-1661 counts what's left | 1671-1701 still a millionaire | 1712-1891 loop: hands over $100, walks home with sixty bucks.
 // Screen note: the camera looks toward -z, so screen-right is +x.
-import { M, camFromKeys, idle, blinkAt, q, clamp, lerp, ramp } from '../../engine/motion.js';
+import { M, camFromKeys, glideFrom, idle, blinkAt, q, clamp, lerp, ramp } from '../../engine/motion.js';
 import { brickCard, fanCard, billCard, walletCard, phoneCard, glassCard, bigNum, tag, coinCard, bubble, xMark } from './props.js';
 
 export const FPS = 30, TOTAL = 1897, DECK = 0;
@@ -17,11 +17,11 @@ export const SHOTS = [
   { id: 'dong', a: 348, b: 434, light: 'bank', loc: 'exchange' },
   { id: 'grin', a: 435, b: 470, light: 'bank', loc: 'exchange' },
   { id: 'two6', a: 471, b: 518, light: 'bank', loc: 'exchange' },
-  { id: 'weird', a: 519, b: 560, light: 'bank', loc: 'exchange' },
-  { id: 'indo', a: 561, b: 701, light: 'bank', loc: 'exchange' },
-  { id: 'uz', a: 702, b: 783, light: 'bank', loc: 'exchange' },
-  { id: 'laos', a: 784, b: 853, light: 'bank', loc: 'exchange' },
-  { id: 'mill', a: 854, b: 922, light: 'bank', loc: 'exchange' },
+  { id: 'weird', cut: true, a: 519, b: 560, light: 'bank', loc: 'exchange' },
+  { id: 'indo', cut: true, a: 561, b: 701, light: 'bank', loc: 'exchange' },
+  { id: 'uz', cut: true, a: 702, b: 783, light: 'bank', loc: 'exchange' },
+  { id: 'laos', cut: true, a: 784, b: 853, light: 'bank', loc: 'exchange' },
+  { id: 'mill', cut: true, a: 854, b: 922, light: 'bank', loc: 'exchange' },
   { id: 'wallet', a: 923, b: 969, light: 'bank', loc: 'exchange' },
   { id: 'notreal', a: 970, b: 1073, light: 'bank', loc: 'exchange' },
   { id: 'yousee', a: 1074, b: 1213, light: 'bank', loc: 'exchange' },
@@ -101,19 +101,25 @@ const CAMS = {
   end: [K(1712, 'exchange', [-1.4, 1.3, 1.6], [0.0, 1.1, -3.2], 42), K(1780, 'exchange', [-0.4, 1.3, 1.0], [-0.2, 1.1, -2.2], 34), K(1820, 'exchange', [1.0, 1.3, 2.4], [3.0, 1.3, -1.6], 42), K(1896, 'exchange', [1.8, 1.5, 4.2], [4.6, 1.5, -1.6], 48)],
   thumb: [K(5000, 'exchange', [-0.7, 1.25, 0.9], [-0.55, 1.2, -1.8], 36)],
 };
-const ZOOM = { slide: 1.7, cong: 1.9, squint: 2.1, grin: 2.3, two6: 2.1, wallet: 1.8, notreal: 1.9, yousee: 1.9, counts: 1.8, brewed: 1.6, million: 1.6, hanoi1: 1.2, round: 1.3, midnight: 1.5, thumb: 1.35 };
+const FOVT = Object.fromEntries(['hook','slide','cong','squint','dong','grin','two6','weird','indo','uz','laos','mill','wallet','notreal','yousee','brewed','million','counts'].map((k) => [k, 46]).concat([['hanoi1', 52], ['round', 52], ['midnight', 52], ['end', 50]]));
+const KEYFOV = Object.fromEntries(Object.entries(CAMS).map(([k, ks]) => [k, ks.reduce((a, c) => a + c.fov, 0) / ks.length]));
+const ZOOM = { hook: 2.32, slide: 2.86, cong: 2.66, squint: 3.65, dong: 3.06, grin: 4.09, two6: 3.63, weird: 3.55, indo: 3.22, uz: 3.69, laos: 3.57, mill: 2.75, wallet: 3.01, notreal: 1.9, yousee: 1.86, hanoi1: 2.56, brewed: 3.58, million: 1.74, round: 1.48, midnight: 2.39, counts: 2.43, end: 2.48, thumb: 1.35 };
 const KICKS = [[291, 0.04], [854, 0.05], [880, 0.05], [901, 0.05], [923, 0.04], [1412, 0.03]].map(([f, a]) => ({ f, a }));
-export const camAt = (f) => {
+const rawCam = (f) => {
   const S = shotAt(f), c = camFromKeys(CAMS[S.id], f, { creep: 0.0005, kicks: KICKS });
+  if (FOVT[S.id]) c.fov *= FOVT[S.id] / KEYFOV[S.id]; // wider lens + longer distance: the set carries the picture
   const z = ZOOM[S.id] ?? 1.95; c.pos = c.pos.map((v, i) => c.look[i] + (v - c.look[i]) * z);
   c.shadowAt = [c.look[0], 0, c.look[2]];
   const fl = (a, d, v) => (f >= a && f < a + d ? v * (1 - (f - a) / d) : 0);
   c.flash = Math.max(fl(519, 4, 0.3), fl(561, 4, 0.35), fl(702, 4, 0.35), fl(784, 4, 0.35), fl(854, 3, 0.2), fl(880, 3, 0.2), fl(901, 3, 0.2), fl(1214, 5, 0.3), fl(1712, 4, 0.2));
   return c;
 };
+const prevShot = (S) => SHOTS[SHOTS.indexOf(S) - 1];
+export const camAt = (f) => { const S = shotAt(f); return glideFrom(rawCam, f, S, prevShot(S)); };
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-const CLOSE = ['slide', 'squint', 'grin', 'two6', 'wallet', 'counts', 'cong', 'dong', 'notreal', 'yousee'];
-export const dofAt = (f) => { const S = shotAt(f), c = camAt(f); return { focus: Math.min(dist(c.pos, c.look), 60), cinf: S.id === 'hanoi1' || S.id === 'round' ? 3 : CLOSE.includes(S.id) ? 9 : 6 }; };
+// lens blur only on the intimate medium shots (reference: ~1/3 of frames, 8-14 px at 1080); wides and group shots stay sharp
+const BLUR = { squint: 11, grin: 11, two6: 11, yousee: 10, wallet: 10, dong: 8, counts: 10 };
+export const dofAt = (f) => { const S = shotAt(f), c = camAt(f); return { focus: Math.min(dist(c.pos, c.look), 60), cinf: BLUR[S.id] ?? 0 }; };
 
 // ---------- the world's per-frame state ----------
 export const worldAt = (f) => {
@@ -138,9 +144,10 @@ export const actorsAt = (f, T) => {
   const COUNTER = 0.95, MX = -0.7, MZ = -1.6, FRX = 0.9, FRZ = -1.5, TX = 0.3, TZ = -4.1;
   const tellerOf = ['tellerVN', 'tellerID', 'tellerUZ', 'tellerLA'][worldAt(f).cc];
   const CURS = ['vn', 'id', 'uz', 'la'];
-  const teller = (o) => P(tellerOf, { seed: 8, ...o }, [TX, 0, TZ], { s: 1.02 });
-  const man = (o, pos = [MX, 0, MZ], ex = {}) => P('man', { seed: 5, ...o }, pos, ex);
-  const friend = (o, pos = [FRX, 0, FRZ], ex = {}) => P('friend', { seed: 7, ...o }, pos, ex);
+  let hasT = false, hasM = false, hasF = false;
+  const teller = (o) => { hasT = true; P(tellerOf, { seed: 8, ...o }, [TX, 0, TZ], { s: 1.02 }); };
+  const man = (o, pos = [MX, 0, MZ], ex = {}) => { hasM = true; P('man', { seed: 5, ...o }, pos, ex); };
+  const friend = (o, pos = [FRX, 0, FRZ], ex = {}) => { hasF = true; P('friend', { seed: 7, ...o }, pos, ex); };
   switch (S.id) {
     case 'hook': {
       const fly = ramp(f, 36, 56), toMan = f >= 86;
@@ -304,6 +311,13 @@ export const actorsAt = (f, T) => {
       friend({ expr: 'dazed', R: 'hip', L: 'hip', look: -0.5 });
       break; }
   }
+  // persistent set: everyone who is standing there stays drawn, so the camera can glide between shots without anybody popping in
+  if (S.loc === 'exchange' && !['end', 'thumb'].includes(S.id)) {
+    if (!hasM) man({ expr: 'dazed', R: 'hang', L: 'hang', look: 0.5 });
+    if (!hasT) teller({ expr: 'smile', R: 'hip', L: 'hip', headTilt: nod(f, 40, 3, 0.4) });
+    if (!hasF && f >= 254) friend({ expr: 'dazed', R: 'hip', L: 'hip', look: -0.6 });
+  }
+  if (S.loc === 'hanoi' && !out.some((x) => x.key.startsWith('seller'))) P('seller', { seed: 3, expr: 'smile', R: 'hip', L: 'hip', headTilt: nod(f, 1310, 3, 0.4), look: -0.4 }, [2.0, 0, -7.2], { s: 1.0 });
   return out;
 };
 export const fxAt = () => [];

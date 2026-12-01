@@ -47,3 +47,16 @@ export const blinkAt = (f, seed) => { const per = 38 + (seed * 17) % 31, ph = (f
 export const walk = (f, f0, speed = 1.1, stride = 0.8) => { const t = Math.max(0, f - f0) / 30; return { dist: t * speed, phase: (t * speed / (2 * stride)) % 1 }; };
 /** Round values used in card keys so canvas redraws happen only when the pose visibly changes. */
 export const q = (x, n = 2) => Math.round(x * 10 ** n) / 10 ** n;
+
+/** Continuous camera: instead of a hard cut, glide from the previous shot's final pose into this shot's own pose.
+ *  rawCam(f) = the shot's own camera; S = current shot, prev = previous shot (same location, no `cut` flag) -> blended pose.
+ *  Length adapts to how far the camera has to travel so the move stays gentle (reference: peak <= ~25 px/f, 18-44 f glides). */
+export const glideFrom = (rawCam, f, S, prev, maxFrac = 0.55) => {
+  const c = rawCam(f);
+  if (!prev || prev.loc !== S.loc || S.cut) return c;
+  const e = rawCam(S.a - 1), d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const n = Math.min(Math.round(18 + 5 * (d(e.pos, c.pos) + d(e.look, c.look))), 48, Math.round((S.b - S.a) * maxFrac));
+  if (f - S.a >= n) return c;
+  const t = M.smooth(clamp((f - S.a) / n));
+  return { ...c, pos: lerp3(e.pos, c.pos, t), look: lerp3(e.look, c.look, t), fov: lerp(e.fov, c.fov, t), roll: lerp(e.roll || 0, c.roll || 0, t) };
+};

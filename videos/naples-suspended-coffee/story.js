@@ -5,7 +5,7 @@
 // 834-860 the barista says | 873-941 you just paid for a man you'll never meet | 955-1064 you see, ... old working cafés | 1074-1151 good day / bad day | 1162-1195 nobody agrees when |
 // 1205-1224 it faded | 1230-1269 then Naples brought it back | 1282-1332 the point was never the coffee | 1344-1400 never making anyone ask | 1415-1502 if you go, ask the barista | 1512-1549 not every café does |
 // 1561-1660 so in Naples you pay for two coffees and drink one | 1672-1738 and somewhere a stranger drinks the other.   Screen note: the camera looks toward -z, screen-right is +x.
-import { M, camFromKeys, idle, blinkAt, q, clamp, lerp, ramp } from '../../engine/motion.js';
+import { M, camFromKeys, glideFrom, idle, blinkAt, q, clamp, lerp, ramp } from '../../engine/motion.js';
 import { cupCard, saucerCard, coinCard, receiptCard, nameTag, yearCard, xMark, regDisplay, guideBook, coffeeStream, bubble } from './props.js';
 
 export const FPS = 30, TOTAL = 1746, DECK = 0;
@@ -13,29 +13,29 @@ export const SHOTS = [
   { id: 'hook1', a: 0, b: 45, light: 'street', loc: 'street' },
   { id: 'hook2', a: 46, b: 103, light: 'warm', loc: 'cafe' },
   { id: 'gap', a: 104, b: 174, light: 'warm', loc: 'cafe' },
-  { id: 'order1', a: 175, b: 218, light: 'warm', loc: 'cafe' },
-  { id: 'order2', a: 219, b: 279, light: 'warm', loc: 'cafe' },
-  { id: 'excuse', a: 280, b: 345, light: 'warm', loc: 'cafe' },
-  { id: 'smiles', a: 346, b: 377, light: 'warm', loc: 'cafe' },
-  { id: 'susp', a: 378, b: 425, light: 'warm', loc: 'cafe' },
+  { id: 'order1', cut: true, a: 175, b: 218, light: 'warm', loc: 'cafe' },
+  { id: 'order2', cut: true, a: 219, b: 279, light: 'warm', loc: 'cafe' },
+  { id: 'excuse', cut: true, a: 280, b: 345, light: 'warm', loc: 'cafe' },
+  { id: 'smiles', cut: true, a: 346, b: 377, light: 'warm', loc: 'cafe' },
+  { id: 'susp', cut: true, a: 378, b: 425, light: 'warm', loc: 'cafe' },
   { id: 'weird', a: 426, b: 471, light: 'warm', loc: 'cafe' },
-  { id: 'enter', a: 472, b: 583, light: 'warm', loc: 'cafe' },
-  { id: 'ask', a: 584, b: 634, light: 'warm', loc: 'cafe' },
+  { id: 'enter', cut: true, a: 472, b: 583, light: 'warm', loc: 'cafe' },
+  { id: 'ask', cut: true, a: 584, b: 634, light: 'warm', loc: 'cafe' },
   { id: 'make', a: 635, b: 693, light: 'warm', loc: 'cafe' },
-  { id: 'n1', a: 694, b: 727, light: 'warm', loc: 'cafe' },
-  { id: 'n2', a: 728, b: 764, light: 'warm', loc: 'cafe' },
-  { id: 'n3', a: 765, b: 799, light: 'warm', loc: 'cafe' },
-  { id: 'yours', a: 800, b: 872, light: 'warm', loc: 'cafe' },
-  { id: 'paid', a: 873, b: 954, light: 'glow', loc: 'cafe' },
-  { id: 'fb1', a: 955, b: 1073, light: 'sepia', loc: 'cafe' },
-  { id: 'fb2', a: 1074, b: 1161, light: 'sepia', loc: 'cafe' },
-  { id: 'fb3', a: 1162, b: 1204, light: 'sepia', loc: 'cafe' },
-  { id: 'faded', a: 1205, b: 1281, light: 'sepia', loc: 'cafe' },
-  { id: 'point', a: 1282, b: 1411, light: 'glow', loc: 'cafe' },
+  { id: 'n1', cut: true, a: 694, b: 727, light: 'warm', loc: 'cafe' },
+  { id: 'n2', cut: true, a: 728, b: 764, light: 'warm', loc: 'cafe' },
+  { id: 'n3', cut: true, a: 765, b: 799, light: 'warm', loc: 'cafe' },
+  { id: 'yours', cut: true, a: 800, b: 872, light: 'warm', loc: 'cafe' },
+  { id: 'paid', cut: true, a: 873, b: 954, light: 'glow', loc: 'cafe' },
+  { id: 'fb1', cut: true, a: 955, b: 1073, light: 'sepia', loc: 'cafe' },
+  { id: 'fb2', cut: true, a: 1074, b: 1161, light: 'sepia', loc: 'cafe' },
+  { id: 'fb3', cut: true, a: 1162, b: 1204, light: 'sepia', loc: 'cafe' },
+  { id: 'faded', cut: true, a: 1205, b: 1281, light: 'sepia', loc: 'cafe' },
+  { id: 'point', cut: true, a: 1282, b: 1411, light: 'glow', loc: 'cafe' },
   { id: 'go1', a: 1412, b: 1511, light: 'street', loc: 'street' },
-  { id: 'go2', a: 1512, b: 1560, light: 'street', loc: 'street' },
+  { id: 'go2', cut: true, a: 1512, b: 1560, light: 'street', loc: 'street' },
   { id: 'end1', a: 1561, b: 1671, light: 'warm', loc: 'cafe' },
-  { id: 'end2', a: 1672, b: 1745, light: 'glow', loc: 'cafe' },
+  { id: 'end2', cut: true, a: 1672, b: 1745, light: 'glow', loc: 'cafe' },
   { id: 'thumb', a: 5000, b: 5000, light: 'warm', loc: 'cafe' },
 ];
 export const shotAt = (f) => SHOTS.find((s) => f >= s.a && f <= s.b) || SHOTS[SHOTS.length - 2];
@@ -111,19 +111,25 @@ const CAMS = {
   end2: [K(1672, 'cafe', [0.3, 1.3, 0.6], [0.8, 1.2, -2.4], 32), K(1745, 'cafe', [0.4, 1.9, 5.5], [0.3, 1.8, -3.0], 50)],
   thumb: [K(5000, 'cafe', [-0.4, 1.25, 0.6], [-0.2, 1.2, -2.6], 34)],
 };
-const ZOOM = { smiles: 1.3, ask: 1.75, n1: 1.25, n3: 1.35, yours: 1.6, paid: 1.85, point: 1.35, make: 1.35, susp: 1.5, enter: 1.1, faded: 1.0, fb1: 1.2, thumb: 1.4 };
+const FOVT = Object.fromEntries(['hook2','gap','order1','order2','excuse','smiles','susp','weird','ask','make','n1','n2','n3','yours','paid','fb2','fb3','point','end1'].map((k) => [k, 46]).concat([['enter', 52], ['faded', 52], ['fb1', 52], ['end2', 50]]));
+const KEYFOV = Object.fromEntries(Object.entries(CAMS).map(([k, ks]) => [k, ks.reduce((a, c) => a + c.fov, 0) / ks.length]));
+const ZOOM = { hook2: 1.92, gap: 1.84, order1: 1.46, order2: 2.13, excuse: 2.47, smiles: 1.47, susp: 1.19, weird: 3.44, enter: 1.57, ask: 3.97, make: 2.42, n1: 3.1, n2: 1.65, n3: 3.24, yours: 1.6, paid: 3.61, fb1: 1.63, fb2: 2.27, fb3: 1.92, faded: 1.52, point: 1.42, end1: 1.94, end2: 0.96, thumb: 1.4 };
 const KICKS = [[266, 0.05], [800, 0.04], [1050, 0.04]].map(([f, a]) => ({ f, a }));
-export const camAt = (f) => {
+const rawCam = (f) => {
   const S = shotAt(f), c = camFromKeys(CAMS[S.id], f, { creep: 0.0005, kicks: KICKS });
+  if (FOVT[S.id]) c.fov *= FOVT[S.id] / KEYFOV[S.id]; // wider lens + longer distance: the set carries the picture
   const z = ZOOM[S.id] ?? 1.5; if (S.loc === 'cafe') c.pos = c.pos.map((v, i) => c.look[i] + (v - c.look[i]) * z);   // wider: show the room, keep characters small like the references
   c.shadowAt = [c.look[0], 0, c.look[2]];
   const fl = (a, d, v) => (f >= a && f < a + d ? v * (1 - (f - a) / d) : 0);
   c.flash = Math.max(fl(955, 6, 0.6), fl(1205, 4, 0.2), fl(1230, 5, 0.3), fl(1561, 4, 0.2));
   return c;
 };
+const prevShot = (S) => SHOTS[SHOTS.indexOf(S) - 1];
+export const camAt = (f) => { const S = shotAt(f); return glideFrom(rawCam, f, S, prevShot(S)); };
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-const CLOSE = ['smiles', 'ask', 'n1', 'n3', 'yours', 'paid', 'excuse', 'point', 'make'];
-export const dofAt = (f) => { const S = shotAt(f), c = camAt(f); return { focus: Math.min(dist(c.pos, c.look), 60), cinf: S.loc === 'street' || S.id === 'enter' || S.id === 'faded' ? 3 : CLOSE.includes(S.id) ? 10 : 6 }; };
+// lens blur only on the intimate medium shots (reference: ~1/3 of frames, 8-14 px at 1080); wides and group shots stay sharp
+const BLUR = { excuse: 11, smiles: 11, susp: 10, ask: 10, n1: 11, n3: 10, paid: 10, point: 10, make: 8 };
+export const dofAt = (f) => { const S = shotAt(f), c = camAt(f); return { focus: Math.min(dist(c.pos, c.look), 60), cinf: BLUR[S.id] ?? 0 }; };
 
 // ---------- the world's per-frame state ----------
 export const worldAt = (f) => {

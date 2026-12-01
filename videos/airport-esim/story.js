@@ -4,12 +4,12 @@
 // 752-850 clerk hunting for a tiny pin | 862-897 "That's not possible," (WOMAN) | 904-971 thirty-ninth in line | 982-1000 shrugs | 1008-1306 "You see, many newer phones ... turned it on when I landed." (MAN) |
 // 1318-1367 "And if my phone doesn't have one?" (WOMAN) | 1379-1398 grins | 1406-1479 "Check it supports eSIM, and it's unlocked." (MAN) | 1490-1588 counter still forty in line | 1597-1668 already online, with Simclaire.
 // Screen note: the camera looks toward -z, screen-right is +x.
-import { M, camFromKeys, idle, blinkAt, q, clamp, lerp, ramp } from '../../engine/motion.js';
+import { M, camFromKeys, glideFrom, idle, blinkAt, q, clamp, lerp, ramp } from '../../engine/motion.js';
 import { phoneQR, phoneChip, mapCard, chatCard, toggleCard, wifiCard, lockCard, checkCard, brandCard, planeCard, pinCard, numCard, bubble, xMark, yearCard, tag, bigNum } from './props.js';
 
 export const FPS = 30, TOTAL = 1674, DECK = 0;
 export const SHOTS = [
-  { id: 'hook1', a: 0, b: 98, light: 'hall', loc: 'airport' },
+  { id: 'hook1', cut: true, a: 0, b: 98, light: 'hall', loc: 'airport' },
   { id: 'hook2', a: 99, b: 180, light: 'hall', loc: 'airport' },
   { id: 'stop', a: 181, b: 252, light: 'hall', loc: 'airport' },
   { id: 'line', a: 253, b: 331, light: 'hall', loc: 'airport' },
@@ -19,16 +19,16 @@ export const SHOTS = [
   { id: 'weird', a: 531, b: 574, light: 'hall', loc: 'airport' },
   { id: 'taxi', a: 575, b: 663, light: 'road', loc: 'road' },
   { id: 'hotel', a: 664, b: 751, light: 'lobby', loc: 'lobby' },
-  { id: 'clerk', a: 752, b: 861, light: 'hall', loc: 'airport' },
-  { id: 'notposs', a: 862, b: 981, light: 'hall', loc: 'airport' },
+  { id: 'clerk', cut: true, a: 752, b: 861, light: 'hall', loc: 'airport' },
+  { id: 'notposs', cut: true, a: 862, b: 981, light: 'hall', loc: 'airport' },
   { id: 'shrug', a: 982, b: 1025, light: 'hall', loc: 'airport' },
   { id: 'esim', a: 1026, b: 1173, light: 'hall', loc: 'airport' },
   { id: 'home', a: 1174, b: 1269, light: 'lobby', loc: 'lobby' },
   { id: 'landed', a: 1270, b: 1317, light: 'hall', loc: 'airport' },
   { id: 'ask', a: 1318, b: 1405, light: 'hall', loc: 'airport' },
   { id: 'check', a: 1406, b: 1489, light: 'hall', loc: 'airport' },
-  { id: 'end1', a: 1490, b: 1596, light: 'hall', loc: 'airport' },
-  { id: 'end2', a: 1597, b: 1673, light: 'hall', loc: 'airport' },
+  { id: 'end1', cut: true, a: 1490, b: 1596, light: 'hall', loc: 'airport' },
+  { id: 'end2', cut: true, a: 1597, b: 1673, light: 'hall', loc: 'airport' },
   { id: 'thumb', a: 5000, b: 5000, light: 'hall', loc: 'airport' },
 ];
 export const shotAt = (f) => SHOTS.find((s) => f >= s.a && f <= s.b) || SHOTS[SHOTS.length - 2];
@@ -87,22 +87,32 @@ const CAMS = {
   end2: [K(1597, 'airport', [-3.6, 1.2, 1.2], [-6.5, 1.0, -4.0], 44), K(1673, 'airport', [-3.0, 1.2, 0.2], [-6.5, 1.0, -4.0], 34)],
   thumb: [K(5000, 'airport', [0.7, 1.25, 0.9], [0.7, 1.25, -2.4], 36)],
 };
-const ZOOM = { stop: 1.7, line: 2.0, notin: 1.9, where: 2.0, tap: 1.9, weird: 1.6, shrug: 1.9, esim: 1.8, ask: 2.0, check: 1.8, notposs: 1.7, clerk: 1.3, taxi: 1.3, hotel: 1.5, home: 1.5, landed: 1.8, hook2: 1.5, thumb: 1.5, end2: 1.3, hook1: 1.0, end1: 1.0 };
+const FOVT = { hook2: 46, stop: 46, line: 44, notin: 44, where: 46, tap: 44, weird: 46, taxi: 54, hotel: 50, clerk: 50, shrug: 46, esim: 44, home: 50, landed: 48, ask: 46, check: 44, end2: 50 };
+const KEYFOV = Object.fromEntries(Object.entries(CAMS).map(([k, ks]) => [k, ks.reduce((a, c) => a + c.fov, 0) / ks.length]));
+const ZOOM = { stop: 1.82, line: 1.94, notin: 1.48, where: 2.38, tap: 2.26, weird: 2.42, shrug: 2.49, esim: 2.21, ask: 1.6, check: 1.35, notposs: 1.7, clerk: 2.87, taxi: 1.91, hotel: 3.17, home: 2.55, landed: 2.9, hook2: 1.67, thumb: 1.5, end2: 1.47, hook1: 0.74, end1: 0.76 };
 const KICKS = [[531, 0.05], [1008, 0.03]].map(([f, a]) => ({ f, a }));
-export const camAt = (f) => {
+const rawCam = (f) => {
   const S = shotAt(f), c = camFromKeys(CAMS[S.id], f, { creep: 0.0005, kicks: KICKS });
   const z = ZOOM[S.id] ?? 1.6; c.pos = c.pos.map((v, i) => c.look[i] + (v - c.look[i]) * z);
+  if (FOVT[S.id]) c.fov *= FOVT[S.id] / KEYFOV[S.id]; // wider lens + longer distance: the set carries the picture
   c.shadowAt = [c.look[0], 0, c.look[2]];
   const fl = (a, d, v) => (f >= a && f < a + d ? v * (1 - (f - a) / d) : 0);
   c.flash = Math.max(fl(531, 4, 0.3), fl(575, 4, 0.3), fl(664, 4, 0.3), fl(1174, 4, 0.3), fl(1490, 4, 0.2));
   return c;
 };
+const prevShot = (S) => SHOTS[SHOTS.indexOf(S) - 1];
+export const camAt = (f) => { const S = shotAt(f); return glideFrom(rawCam, f, S, prevShot(S)); };
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-const CLOSE = ['stop', 'line', 'notin', 'where', 'tap', 'shrug', 'esim', 'ask', 'check', 'notposs', 'home', 'hotel'];
-export const dofAt = (f) => { const S = shotAt(f), c = camAt(f); return { focus: Math.min(dist(c.pos, c.look), 60), cinf: S.id === 'hook1' || S.id === 'end1' ? 3 : CLOSE.includes(S.id) ? 9 : 6 }; };
+// lens blur only on the intimate medium shots (reference: ~1/3 of frames, 8-14 px at 1080); wides and two-shots stay sharp
+const BLUR = { line: 11, notin: 11, tap: 11, esim: 10, check: 11, stop: 6, ask: 6 };
+export const dofAt = (f) => { const S = shotAt(f), c = camAt(f); return { focus: Math.min(dist(c.pos, c.look), 60), cinf: BLUR[S.id] ?? 0 }; };
 export const worldAt = (f) => ({ loc: shotAt(f).loc });
 
 // ---------- cards ----------
+// the woman exists from her entrance to the end and walks between spots, so the world stays continuous between shots
+const womanPos = (f) => f < 181 ? null : f < 220 ? { x: lerp(-1.6, WX, M.smooth(ramp(f, 181, 220))), z: ZZ - 0.2, s: 1 } : f < 920 ? { x: WX, z: ZZ - 0.2, s: 1 }
+  : f < 975 ? { x: mv(f, 920, 975, WX, -1.2), z: mv(f, 920, 975, ZZ - 0.2, -6.0), s: lerp(1, 0.8, ramp(f, 920, 975)) } : f < 1292 ? { x: -1.2, z: -6.0, s: 0.8 }
+  : f < 1318 ? { x: mv(f, 1292, 1318, -1.2, WX), z: mv(f, 1292, 1318, -6.0, ZZ - 0.2), s: lerp(0.8, 1, ramp(f, 1292, 1318)) } : { x: WX, z: ZZ - 0.2, s: 1 };
 const R = (T, who, o, pos, extra = {}) => ({ key: who + JSON.stringify(o), draw: (p) => T.romanFront(p, who, o), x: pos[0], y: pos[1], z: pos[2], ...extra });
 const FX = (key, draw, pos, s, extra = {}) => ({ key, draw, x: pos[0], y: pos[1] - 1.069 * s, z: pos[2], s, blob: false, shadow: false, order: 5, ...extra });
 
@@ -113,47 +123,46 @@ export const actorsAt = (f, T) => {
   const F = (key, draw, pos, s, extra = {}) => out.push(FX(key, draw, [b + pos[0], pos[1], pos[2]], s, { tint: '#ffffff', ...extra }));
   const walkPh = (a) => q(((f - a) * 0.05) % 1, 2);
   const spark = (pos, a, s = 0.7) => { if (f >= a) F('sp' + q(((f - a) / 30) % 1, 1), (p) => T.fxSparkle(p, ((f - a) / 30) % 1), pos, s, {}); };
-  const man = (o, pos = [MX, 0, ZZ], ex = {}) => P('traveler', { seed: 5, ...o }, pos, ex);
-  const woman = (o, pos = [WX, 0, ZZ], ex = {}) => P('woman', { seed: 8, ...o }, pos, ex);
+  let hasM = false, hasW = false; const wp = womanPos(f);
+  const man = (o, pos = [MX, 0, ZZ], ex = {}) => { hasM = true; P('traveler', { seed: 5, ...o }, pos, ex); };
+  const woman = (o, _pos, ex = {}) => { hasW = true; if (wp) P('woman', { seed: 8, ...o }, [wp.x, 0, wp.z], { ...ex, s: wp.s }); };
   const queue = (n = 9, look = 0.5, joy = false, gap = 1.4) => { const w = ['x1', 'x2', 'x3', 'x4']; for (let i = 0; i < n; i++) P(w[i % 4], { seed: 20 + i, expr: joy ? 'nervous' : i % 3 ? 'dazed' : 'pained', R: 'hang', L: i % 2 ? 'hip' : 'hang', look: look * (i % 2 ? -1 : 1), headTilt: nod(f, i * 5, 2, 0.15) }, [[-3.2, -1.6, 0.0][i % 3] + (i % 2 ? 0.25 : -0.1), 0, -4.2 - Math.floor(i / 3) * gap * 1.7], { s: 0.98 }); };
   const phoneAt = (draw, key, x, y, z, s, ex = {}) => F(key, draw, [x, y, z], s, ex);
+  const HALL = S.loc === 'airport' && S.id !== 'end2' && S.id !== 'thumb';
+  if (HALL) {
+    queue(S.id === 'end1' ? 24 : 22, 0.6, S.id === 'clerk', 0.8);
+    if (S.id !== 'clerk') P('clerk', { seed: 3, expr: S.id === 'end1' || f > 1300 ? 'nervous' : 'smile', R: 'hip', L: 'hip', headTilt: nod(f, 10, 2, 0.2) }, [2.6, 0, -7.2], { s: 1.0 });
+  }
   switch (S.id) {
     case 'hook1': {
       const t = ramp(f, 0, 98), z = lerp(-7.4, -2.6, M.smooth(t)), x = lerp(1.4, MX, M.smooth(t));
-      queue(22, 0.5, false, 0.8);
       man({ expr: 'grin', R: 'up', L: 'hip', step: f < 96 ? walkPh(0) : 0, headTilt: nod(f, 0, 3, 0.3), look: 0.2 }, [x, 0, z], { s: lerp(0.9, 1, t) });
       F('qr', (p) => phoneQR(p), [x + 0.5, 1.9, z], 0.3, {});
-      P('clerk', { seed: 3, expr: 'smile', R: 'hip', L: 'hip', headTilt: nod(f, 10, 2, 0.2) }, [2.6, 0, -7.2], { s: 1.0 });
       break; }
     case 'hook2': {
       const x = mv(f, 99, 180, MX, MX), z = mv(f, 99, 180, -2.6, -2.4);
-      queue(7, 0.7);
       man({ expr: 'grin', R: 'up', L: 'hip', step: f < 150 ? walkPh(99) * 0.5 : 0, headTilt: nod(f, 99, 3, 0.3), look: -0.3 }, [x, 0, z]);
       F('qr', (p) => phoneQR(p), [x + 0.5, 1.9, z], 0.3, {});
       spark([x + 0.2, 2.1, z], 110, 0.8);
       break; }
     case 'stop': {
       const t = ramp(f, 181, 220);
-      queue(5, 0.8);
       woman({ expr: f < 205 ? 'stern' : 'stubborn', R: 'cross', L: 'cross', headTilt: nod(f, 181, 3, 0.4), look: 0.5 }, [lerp(-1.6, WX, M.smooth(t)), 0, ZZ - 0.2], { s: 1.0 });
       man({ expr: 'dazed', R: 'up', L: 'hip', look: -0.5 });
       F('qr', (p) => phoneQR(p), [MX + 0.5, 1.9, ZZ], 0.3, {});
       F('ex', (p) => T.fxExcl(p), [WX, 2.0, ZZ], 0.34 * pop(f, 215, 8), {});
       break; }
     case 'line': {
-      queue(5, 0.8);
       woman({ expr: 'stern', R: 'point', L: 'hip', talk: tal(f, 236, 291, 2), headTilt: nod(f, 236, 4, 0.5), look: -0.2 }, [WX, 0, ZZ - 0.2]);
       man({ expr: f < 303 ? 'dazed' : 'smile', R: 'up', L: 'hip', headTilt: f >= 303 ? nod(f, 303, 3, 0.4) : 0, look: -0.5 });
       F('qr', (p) => phoneQR(p), [MX + 0.5, 1.9, ZZ], 0.3, {});
       break; }
     case 'notin': {
-      queue(5, 0.8);
       man({ expr: 'smile', R: 'up', L: 'hip', talk: tal(f, 332, 357, 5), headTilt: nod(f, 332, 4, 0.5), look: -0.4 });
       F('qr', (p) => phoneQR(p), [MX + 0.5, 1.9, ZZ], 0.3, {});
       woman({ expr: f < 368 ? 'stubborn' : 'squint', R: 'cross', L: 'cross', headTilt: f >= 368 ? nod(f, 368, 3, 0.3) : 0, look: 0.5 }, [WX, 0, ZZ - 0.2]);
       break; }
     case 'where': {
-      queue(5, 0.8);
       woman({ expr: 'squint', R: 'point', L: 'hip', talk: tal(f, 401, 445, 4), headTilt: nod(f, 401, 4, 0.5), look: -0.3 }, [WX, 0, ZZ - 0.2]);
       man({ expr: 'nervous', R: 'up', L: 'hip', look: -0.5 });
       F('qr', (p) => phoneQR(p), [MX + 0.5, 1.9, ZZ], 0.3, {});
@@ -190,18 +199,15 @@ export const actorsAt = (f, T) => {
       P('clerk', { seed: 3, expr: f < 800 ? 'nervous' : 'pained', R: 'reach', L: 'reach', lift: 0.2, headTilt: nod(f, 752, 6, 0.6), look: 0.5 }, [1.7, 0, -4.8], { s: 0.95, roll: dig ? 0.3 : 0 });
       F('pn', (p) => pinCard(p), [1.3 + 0.2 * Math.sin(f * 0.3), 0.5, -4.6], 0.45, {});
       if (f >= 760) F('qm', (p) => T.fxQuest(p), [1.9, 2.1, -4.8], 0.4 * pop(f, 760, 8), {});
-      queue(6, 0.6, true);
       break; }
     case 'notposs': {
       const idx = ramp(f, 904, 971);
       woman({ expr: f < 898 ? 'shock' : 'dazed', R: f < 898 ? 'up' : 'cross', L: 'hip', talk: tal(f, 862, 897, 6), headTilt: nod(f, 862, 4, 0.5), look: 0.4 }, [mv(f, 920, 975, WX, -1.2), 0, mv(f, 920, 975, ZZ - 0.2, -6.0)], { s: lerp(1, 0.8, ramp(f, 920, 975)) });
       man({ expr: 'smile', R: 'hip', L: 'hip', look: -0.4 });
       if (f >= 904) F('nm', (p) => numCard(p, '39TH'), [-0.6, 2.3, mv(f, 920, 975, ZZ - 0.2, -6.0)], 0.4 * pop(f, 904, 8), {});
-      queue(6, 0.6);
       break; }
     case 'shrug': {
       man({ expr: 'smile', R: 'hip', L: 'hip', headTilt: q(8 * Math.sin(ramp(f, 982, 1000) * Math.PI), 0), tilt: q(3 * Math.sin(ramp(f, 982, 1000) * Math.PI), 1), look: -0.3 });
-      queue(6, 0.6);
       break; }
     case 'esim': {
       const sp = f >= 1008;
@@ -210,7 +216,6 @@ export const actorsAt = (f, T) => {
       F('t1', (p) => tag(p, 'BUILT IN', '#fff'), [MX, 2.55, ZZ], 0.5 * pop(f, 1040, 8) * (f < 1100 ? 1 : 0), {});
       F('y', (p) => yearCard(p, '2018'), [MX, 2.55, ZZ], 0.45 * pop(f, 1104, 8), {});
       F('t2', (p) => tag(p, 'iPhone XS', '#ffe27a'), [MX + 0.1, 2.15, ZZ], 0.4 * pop(f, 1126, 8), {});
-      queue(4, 0.6);
       break; }
     case 'home': {
       const sc = f >= 1200;
@@ -239,8 +244,6 @@ export const actorsAt = (f, T) => {
       F('lk', (p) => lockCard(p, { open: f >= 1452 ? 1 : 0 }), [MX + 0.5, 2.1, ZZ], 0.4 * pop(f, 1452, 8), {});
       break; }
     case 'end1': {
-      queue(24, 0.6, false, 0.8);
-      P('clerk', { seed: 3, expr: 'nervous', R: 'hip', L: 'hip', headTilt: nod(f, 1490, 3, 0.3) }, [2.6, 0, -7.2], { s: 1.0 });
       F('nm', (p) => numCard(p, 'STILL 40'), [0.6, 2.8, -3.2], 0.8 * pop(f, 1500, 10), {});
       break; }
     case 'end2': {
@@ -255,6 +258,10 @@ export const actorsAt = (f, T) => {
       F('qr', (p) => phoneQR(p), [MX + 0.5, 1.9, ZZ], 0.34, {});
       woman({ expr: 'squint', R: 'cross', L: 'cross', look: 0.5 }, [WX, 0, ZZ - 0.2]);
       break; }
+  }
+  if (HALL && !['hook1', 'end1', 'clerk'].includes(S.id)) {
+    if (!hasM) man({ expr: 'smile', R: 'hip', L: 'hip', look: -0.4 });
+    if (!hasW) woman({ expr: 'dazed', R: 'cross', L: 'cross', look: 0.5 });
   }
   return out;
 };

@@ -22,12 +22,16 @@ export function build({ THREE, T, M, scene, add, tbox, toon, texM }) {
   // =========================== AIRPORT (x = 0) ===========================
   const A = L.airport;
   put(tbox(18, 0.1, 40, 3), lam(P.tex(floorTex(), 6, 14)), 0, -0.05, -14, A, { cast: false });
-  put(tbox(18, 7, 0.3, 4), lam(P.tex(wallTex(205, 18, 86), 3, 1)), 0, 3.5, -22, A);
+  put(tbox(18, 7, 0.3, 4), lam(P.tex(wallTex(192, 40, 64), 3, 1)), 0, 3.5, -22, A);
   put(new THREE.PlaneGeometry(9, 4.2), new THREE.MeshBasicMaterial({ map: P.tex(skyTex(), 1, 1) }), -3.8, 3.4, -21.8, A, { cast: false });          // big window onto the apron
   for (let i = -2; i <= 2; i++) put(tbox(0.12, 4.4, 0.12, 1), col('#d9dee2'), -3.8 + i * 1.8, 3.4, -21.7, A, { cast: false });
-  put(tbox(0.3, 7, 40, 4), lam(P.tex(wallTex(205, 14, 82), 3, 1)), -9, 3.5, -14, A); put(tbox(0.3, 7, 40, 4), lam(P.tex(wallTex(205, 14, 82), 3, 1)), 9, 3.5, -14, A);
+  put(tbox(0.3, 7, 40, 4), lam(P.tex(wallTex(192, 38, 62), 3, 1)), -9, 3.5, -14, A); put(tbox(0.3, 7, 40, 4), lam(P.tex(wallTex(192, 38, 62), 3, 1)), 9, 3.5, -14, A);
   put(tbox(18, 0.3, 40, 4), col('#eef2f4'), 0, 7, -14, A, { cast: false });
   for (let i = 0; i < 6; i++) put(new THREE.PlaneGeometry(0.9, 0.5), bas('#fffbe8'), 0, 6.9, -2 - i * 5, A, { cast: false }).rotation.x = Math.PI / 2;     // ceiling lights
+  // set dressing for wide shots: orange wall band, dark ceiling beams, hanging signs (the set carries the picture)
+  put(tbox(0.34, 0.5, 40, 2), col('#e2a62a'), -9, 4.6, -14, A, { cast: false }); put(tbox(0.34, 0.5, 40, 2), col('#e2a62a'), 9, 4.6, -14, A, { cast: false }); put(tbox(18, 0.5, 0.34, 2), col('#e2a62a'), 0, 4.1, -21.85, A, { cast: false });
+  for (let i = 0; i < 8; i++) put(tbox(18, 0.35, 0.5, 2), col('#2f4a63'), 0, 6.75, 2 - i * 4.5, A, { cast: false });
+  [['DEPARTURES', '#2f8f88'], ['EXIT', '#d94a3c'], ['TAXI', '#f2c230']].forEach(([t, bg], i) => { const z = -3 - i * 6; put(tbox(0.04, 0.7, 0.04, 1), col('#2f4a63'), -3.6, 6.2, z, A, { cast: false }); put(new THREE.PlaneGeometry(2.2, 0.7), new THREE.MeshLambertMaterial({ map: P.tex(sign(t, bg, '#ffffff', 512, 160), 1, 1), side: THREE.DoubleSide }), -3.6, 5.5, z, A, { cast: false }).rotation.y = Math.PI / 2 * 0; });
   put(new THREE.PlaneGeometry(5, 1.1), new THREE.MeshLambertMaterial({ map: P.tex(sign('ARRIVALS', '#1f6ac0', '#ffffff', 640, 160), 1, 1) }), 0, 5.6, -21.7, A, { cast: false });
   // the SIM-card counter (right, z = -6) and its sign
   const Cn = new THREE.Group(); Cn.position.set(2.6, 0, -6.2); A.add(Cn);
