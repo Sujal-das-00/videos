@@ -784,6 +784,15 @@ const mouth = (p, kind, mx, my, u, k = 1)=>{
                 ]
             ], 1.5 * u);
             break;
+        case "t1":
+            dmouth(p, mx, my - u, 7 * u * k, 3.4 * u, u);
+            break;
+        case "t2":
+            dmouth(p, mx, my - u, 9.5 * u * k, 6.4 * u, u);
+            break;
+        case "t3":
+            dmouth(p, mx, my - u, 8.5 * u * k, 9.6 * u, u, true);
+            break;
         case "lick":
             p.arc(mx, my - 3 * u, 8 * u * k, 4.5 * u, 20, 160, mw);
             p.ell(mx + 6 * u * k, my + 3 * u, 3.6 * u, 4.6 * u, TONGUE, 2.4 * u);

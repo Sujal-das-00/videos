@@ -1,0 +1,37 @@
+{
+ "title": "The Coffee You Never Drink",
+ "slug": "naples-suspended-coffee",
+ "fps": 30,
+ "thumbnail": {
+  "text": "PAY FOR 2|DRINK 1?",
+  "tag": "NAPLES",
+  "frame": 5000
+ },
+ "musicDb": -16,
+ "sfxDb": -18,
+ "captionKeys": [
+  "two",
+  "coffees",
+  "drink",
+  "one",
+  "never",
+  "espresso",
+  "suspended",
+  "weirder",
+  "stranger",
+  "sospeso",
+  "receipt",
+  "questions",
+  "names",
+  "yours",
+  "meet",
+  "working",
+  "good",
+  "bad",
+  "faded",
+  "back",
+  "coffee",
+  "ask",
+  "other"
+ ]
+}
