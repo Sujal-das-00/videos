@@ -1,0 +1,10 @@
+{
+ "title": "The Airport Queue vs the QR Code",
+ "slug": "airport-esim",
+ "fps": 30,
+ "thumbnail": { "text": "SKIP THE|AIRPORT QUEUE", "tag": "eSIM", "frame": 5000 },
+ "musicDb": -16,
+ "sfxDb": -18,
+ "watermark": { "name": "SiMClaire", "tag": "eSIM for your next trip", "x": 1040, "y": 930 },
+ "captionKeys": ["forty","line","QR","code","SIM","card","inside","weirder","taxi","maps","working","hotel","mom","pin","possible","thirty-ninth","eSIM","built","iPhone","XS","eighteen","Wi-Fi","Simclaire","landed","supports","unlocked","online"]
+}
