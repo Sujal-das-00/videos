@@ -33,5 +33,11 @@
   "coffee",
   "ask",
   "other"
- ]
+ ],
+ "watermark": {
+  "name": "SiMClaire",
+  "tag": "eSIM for your next trip",
+  "x": 1040,
+  "y": 930
+ }
 }
