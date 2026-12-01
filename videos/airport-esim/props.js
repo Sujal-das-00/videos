@@ -24,3 +24,6 @@ export const brandCard = (p) => { p.poly(rr(40, 400, 560, 600, 40), '#ffffff', 1
 export const planeCard = (p) => { p.poly([[100, 520], [440, 480], [520, 500], [440, 530]], '#f4f4f6', 9); p.poly([[250, 500], [320, 380], [350, 380], [330, 500]], '#d9dee4', 8); p.poly([[250, 530], [330, 640], [360, 640], [330, 530]], '#d9dee4', 8); p.poly([[110, 512], [90, 440], [130, 440], [150, 505]], '#d94a3c', 8); };
 export const pinCard = (p) => { p.stroke([[220, 620], [380, 380]], 12, '#8a929a'); p.ell(228, 608, 16, 16, '#d94a3c', 0); };
 export const numCard = (p, s) => { p.poly(rr(60, 400, 540, 600, 30), '#ffd84a', 12); txt(p, s, 300, 500, 110, INK, '#ffd84a', 0); };
+/** a rolling suitcase: foreground dressing (gets blurred by the lens) */
+export const suitcaseCard = (p) => { p.poly(rr(100, 650, 500, 960, 40), '#d94a3c', 10); p.poly(rr(100, 650, 500, 715, 22), '#b53a2e', 6); p.stroke([[235, 650], [235, 575], [365, 575], [365, 650]], 15, '#5a5560');
+  p.stroke([[200, 720], [200, 955]], 6, '#9a2e24'); p.stroke([[400, 720], [400, 955]], 6, '#9a2e24'); p.poly(rr(255, 800, 345, 862, 10), '#f2c230', 6); p.ell(150, 968, 22, 22, '#2a2a30', 5); p.ell(450, 968, 22, 22, '#2a2a30', 5); };

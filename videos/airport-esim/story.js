@@ -4,8 +4,8 @@
 // 752-850 clerk hunting for a tiny pin | 862-897 "That's not possible," (WOMAN) | 904-971 thirty-ninth in line | 982-1000 shrugs | 1008-1306 "You see, many newer phones ... turned it on when I landed." (MAN) |
 // 1318-1367 "And if my phone doesn't have one?" (WOMAN) | 1379-1398 grins | 1406-1479 "Check it supports eSIM, and it's unlocked." (MAN) | 1490-1588 counter still forty in line | 1597-1668 already online, with Simclaire.
 // Screen note: the camera looks toward -z, screen-right is +x.
-import { M, camFromKeys, glideFrom, idle, blinkAt, q, clamp, lerp, ramp } from '../../engine/motion.js';
-import { phoneQR, phoneChip, mapCard, chatCard, toggleCard, wifiCard, lockCard, checkCard, brandCard, planeCard, pinCard, numCard, bubble, xMark, yearCard, tag, bigNum } from './props.js';
+import { M, camFromKeys, glideFrom, idle, blinkAt, q, clamp, lerp, lerp3, ramp } from '../../engine/motion.js';
+import { phoneQR, phoneChip, mapCard, chatCard, toggleCard, wifiCard, lockCard, checkCard, brandCard, planeCard, pinCard, numCard, suitcaseCard, bubble, xMark, yearCard, tag, bigNum } from './props.js';
 
 export const FPS = 30, TOTAL = 1674, DECK = 0;
 export const SHOTS = [
@@ -44,11 +44,14 @@ export const setup = (T) => {
 };
 
 // ---------- light ----------
-const BASE = { az: 40, el: 50, sky: '#f4faff', ground: '#cfd6da', hemi: 1.55, sun: '#fff6e0', sunI: 1.9, fog: '#eef4f6', fogNear: 40, fogFar: 200, skyTop: '#9fcff0', skyHor: '#f4faff', sat: 1.1, vig: 0.22, shadowExt: 14, tint: '#fbfdff', ink: 0 };
+// Premium balance: sun from the right-back (az -60, el 34; matches world.js) through skylights, cool violet fill, warm floor bounce, S-curve + violet shadows + warm highlights, vignette,
+// light-aware card shading. Hall interior targets from the reference study: Y' p50 .45, vignette corner/centre .67, lit chroma p50 ~28.
+const BASE = { az: -60, el: 34, sky: '#c2d0ff', ground: '#f6d2a4', hemi: 1.75, sun: '#ffdca8', sunI: 2.5, fog: '#e6e0ea', fogNear: 45, fogFar: 230, skyTop: '#9fcff0', skyHor: '#f4faff', sat: 1.14, vig: 0.8, shadowExt: 16, tint: '#ffffff',
+  ink: 1.0, con: 0.3, shT: '#1c1236', hiT: '#fff0d8', lift: '#160a0c', cardShade: 0.9, cardLav: '#d6ccff' };
 export const LIGHTS = {
   hall: BASE,
-  road: { ...BASE, az: 60, el: 52, sky: '#fff3d8', ground: '#c9b07a', hemi: 1.4, sun: '#ffeec8', sunI: 2.4, fog: '#f3e4c8', fogNear: 50, fogFar: 260, skyTop: '#4f98e0', skyHor: '#f6e6c4', sat: 1.2, tint: '#fff8ea', shadowExt: 22 },
-  lobby: { ...BASE, sky: '#fff0d8', ground: '#d8b080', hemi: 1.5, sun: '#ffe9c4', sunI: 1.6, fog: '#fbe9c8', skyTop: '#ffd9a0', skyHor: '#ffe9c4', sat: 1.12, tint: '#fff4e4' },
+  road: { ...BASE, az: 60, el: 52, sky: '#fff3d8', ground: '#c9b07a', hemi: 1.6, sun: '#ffeec8', sunI: 2.5, fog: '#f3e4c8', fogNear: 50, fogFar: 260, skyTop: '#4f98e0', skyHor: '#f6e6c4', sat: 1.2, tint: '#fff8ea', shadowExt: 22 },
+  lobby: { ...BASE, az: 40, el: 40, sky: '#ffe6c8', ground: '#d8a070', hemi: 1.75, sun: '#ffd9a8', sunI: 2.0, fog: '#fbe0c0', skyTop: '#ffd9a0', skyHor: '#ffe9c4', sat: 1.16, tint: '#fff4e4' },
 };
 export const lightFor = (S) => ({ ...LIGHTS[S.light] });
 const tintOf = (S) => LIGHTS[S.light].tint;
@@ -97,15 +100,37 @@ const rawCam = (f) => {
   if (FOVT[S.id]) c.fov *= FOVT[S.id] / KEYFOV[S.id]; // wider lens + longer distance: the set carries the picture
   c.shadowAt = [c.look[0], 0, c.look[2]];
   const fl = (a, d, v) => (f >= a && f < a + d ? v * (1 - (f - a) / d) : 0);
-  c.flash = Math.max(fl(531, 4, 0.3), fl(575, 4, 0.3), fl(664, 4, 0.3), fl(1174, 4, 0.3), fl(1490, 4, 0.2));
+  c.flash = Math.max(fl(531, 4, 0.3), fl(1490, 4, 0.2));   // place changes use a dissolve (xfadeAt) instead of a flash
   return c;
 };
 const prevShot = (S) => SHOTS[SHOTS.indexOf(S) - 1];
-export const camAt = (f) => { const S = shotAt(f); return glideFrom(rawCam, f, S, prevShot(S)); };
+// Inserts: the camera pushes in on the prop that carries the line, holds, and eases back out (continuous, no cut). Prop positions are the ones used in actorsAt.
+const INS = [
+  { a: 122, b: 170, loc: 'airport', look: [MX + 0.5, 1.9, ZZ], off: [0.60, -0.10, 2.94], fov: 30 },     // QR code on his phone
+  { a: 470, b: 516, loc: 'airport', look: [MX + 0.55, 1.78, ZZ], off: [0.50, 0.00, 2.85], fov: 30 },      // the chip glowing inside the phone
+  { a: 612, b: 660, loc: 'road', look: [-0.1, 1.55, -2.55], off: [0.40, 0.00, 3.04], fov: 30 },            // maps working in the taxi
+  { a: 692, b: 740, loc: 'lobby', look: [1.0, 1.6, -2.55], off: [-0.40, 0.00, 3.04], fov: 30 },            // "Hi Mom!" and the heart
+  { a: 790, b: 845, loc: 'airport', look: [1.45, 0.75, -4.6], off: [0.9, 0.55, 3.0], fov: 34 },        // the clerk hunting for a tiny pin
+  { a: 1042, b: 1104, loc: 'airport', look: [MX + 0.4, 2.1, ZZ], off: [0.40, 0.00, 3.99], fov: 34 },       // BUILT IN
+  { a: 1216, b: 1264, loc: 'lobby', look: [0.25, 2.45, -2.6], off: [0.00, 0.00, 3.61], fov: 30 },            // the SiMClaire card
+  { a: 1280, b: 1316, loc: 'airport', look: [MX + 0.6, 1.58, ZZ], off: [0.40, 0.00, 2.85], fov: 30 },      // the toggle turns ON
+  { a: 1446, b: 1486, loc: 'airport', look: [MX + 0.3, 2.3, ZZ], off: [0.20, 0.00, 3.80], fov: 32 },       // eSIM ✓ and the unlocked padlock
+];
+const insW = (f, I) => { const n = I.b - I.a, ri = Math.min(28, n * 0.5), ro = Math.min(26, n * 0.45); return M.smooth(ramp(f, I.a, I.a + ri)) * (1 - M.smooth(ramp(f, I.b - ro, I.b))); };   // slow push-in, slow pull-out (reference snap zooms top out near 6 %/f)
+export const camAt = (f) => {
+  const S = shotAt(f), c = glideFrom(rawCam, f, S, prevShot(S));
+  for (const I of INS) { const w = insW(f, I); if (w <= 0) continue; const t = ramp(f, I.a, I.b), look = A(I.loc, I.look), k = 1 - 0.14 * t;
+    const pos = [look[0] + I.off[0] * k + 0.1 * (t - 0.5), look[1] + I.off[1], look[2] + I.off[2] * k];
+    return { ...c, pos: lerp3(c.pos, pos, w), look: lerp3(c.look, look, w), fov: lerp(c.fov, I.fov, w), roll: lerp(c.roll || 0, 0, w), shadowAt: c.shadowAt, ins: w }; }
+  return c;
+};
+// place changes dissolve over 8 frames (the outgoing frame is held); the engine reads this optional export
+const XF = [575, 664, 752, 1174, 1270];
+export const xfadeAt = (f) => { for (const a of XF) if (f >= a && f < a + 8) return { from: a - 1, t: M.smooth((f - a + 0.5) / 8) }; return null; };
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 // lens blur only on the intimate medium shots (reference: ~1/3 of frames, 8-14 px at 1080); wides and two-shots stay sharp
 const BLUR = { line: 11, notin: 11, tap: 11, esim: 10, check: 11, stop: 6, ask: 6 };
-export const dofAt = (f) => { const S = shotAt(f), c = camAt(f); return { focus: Math.min(dist(c.pos, c.look), 60), cinf: BLUR[S.id] ?? 0 }; };
+export const dofAt = (f) => { const S = shotAt(f), c = camAt(f); return { focus: Math.min(dist(c.pos, c.look), 60), cinf: lerp(BLUR[S.id] ?? 0, 14, c.ins || 0) }; };
 export const worldAt = (f) => ({ loc: shotAt(f).loc });
 
 // ---------- cards ----------
@@ -113,25 +138,40 @@ export const worldAt = (f) => ({ loc: shotAt(f).loc });
 const womanPos = (f) => f < 181 ? null : f < 220 ? { x: lerp(-1.6, WX, M.smooth(ramp(f, 181, 220))), z: ZZ - 0.2, s: 1 } : f < 920 ? { x: WX, z: ZZ - 0.2, s: 1 }
   : f < 975 ? { x: mv(f, 920, 975, WX, -1.2), z: mv(f, 920, 975, ZZ - 0.2, -6.0), s: lerp(1, 0.8, ramp(f, 920, 975)) } : f < 1292 ? { x: -1.2, z: -6.0, s: 0.8 }
   : f < 1318 ? { x: mv(f, 1292, 1318, -1.2, WX), z: mv(f, 1292, 1318, -6.0, ZZ - 0.2), s: lerp(0.8, 1, ramp(f, 1292, 1318)) } : { x: WX, z: ZZ - 0.2, s: 1 };
-const R = (T, who, o, pos, extra = {}) => ({ key: who + JSON.stringify(o), draw: (p) => T.romanFront(p, who, o), x: pos[0], y: pos[1], z: pos[2], ...extra });
+const R = (T, who, o, pos, extra = {}) => ({ key: who + JSON.stringify(o), draw: (p) => T.romanFront(p, who, o), x: pos[0], y: pos[1], z: pos[2], ...extra, spec: { who, o, pos, extra } });
+// light pools: whoever stands in a sunbeam from the skylights is warmer and brighter, everyone else slightly cool (shade)
+const poolTint = (x, z) => { const g = (cx, cz, sx, sz) => Math.exp(-(((x - cx) / sx) ** 2 + ((z - cz) / sz) ** 2) / 2); const w = Math.max(g(0.05, -3.0, 2.1, 2.0), 0.75 * g(-2.4, -7.2, 2.3, 2.3));
+  return [lerp(0.97, 1.14, w), lerp(0.98, 1.06, w), lerp(1.04, 0.9, w)]; };
 const FX = (key, draw, pos, s, extra = {}) => ({ key, draw, x: pos[0], y: pos[1] - 1.069 * s, z: pos[2], s, blob: false, shadow: false, order: 5, ...extra });
 
-export const actorsAt = (f, T) => {
+const build = (f, T, depth) => {
   const S = shotAt(f), out = [], tint = tintOf(S), b = LOCX[S.loc];
   const id = (seed) => { const i = idle(f, seed); return { bob: q(i.bob, 3), tilt: q(i.tilt, 1), headTilt: q(i.headTilt, 1) }; };
-  const P = (who, o, pos, extra = {}) => out.push(R(T, who, { blink: blinkAt(f, o.seed ?? 3), ...id(o.seed ?? 3), ...o }, [b + pos[0], pos[1], pos[2]], { tint, ...extra }));
+  const P = (who, o, pos, extra = {}) => out.push(R(T, who, { blink: blinkAt(f, o.seed ?? 3), ...id(o.seed ?? 3), edge: 1, ...o }, [b + pos[0], pos[1], pos[2]], { tint, ...(S.loc === 'airport' ? { tintRGB: poolTint(pos[0], pos[2]) } : {}), ...extra }));
   const F = (key, draw, pos, s, extra = {}) => out.push(FX(key, draw, [b + pos[0], pos[1], pos[2]], s, { tint: '#ffffff', ...extra }));
   const walkPh = (a) => q(((f - a) * 0.05) % 1, 2);
   const spark = (pos, a, s = 0.7) => { if (f >= a) F('sp' + q(((f - a) / 30) % 1, 1), (p) => T.fxSparkle(p, ((f - a) / 30) % 1), pos, s, {}); };
   let hasM = false, hasW = false; const wp = womanPos(f);
   const man = (o, pos = [MX, 0, ZZ], ex = {}) => { hasM = true; P('traveler', { seed: 5, ...o }, pos, ex); };
   const woman = (o, _pos, ex = {}) => { hasW = true; if (wp) P('woman', { seed: 8, ...o }, [wp.x, 0, wp.z], { ...ex, s: wp.s }); };
-  const queue = (n = 9, look = 0.5, joy = false, gap = 1.4) => { const w = ['x1', 'x2', 'x3', 'x4']; for (let i = 0; i < n; i++) P(w[i % 4], { seed: 20 + i, expr: joy ? 'nervous' : i % 3 ? 'dazed' : 'pained', R: 'hang', L: i % 2 ? 'hip' : 'hang', look: look * (i % 2 ? -1 : 1), headTilt: nod(f, i * 5, 2, 0.15) }, [[-3.2, -1.6, 0.0][i % 3] + (i % 2 ? 0.25 : -0.1), 0, -4.2 - Math.floor(i / 3) * gap * 1.7], { s: 0.98 }); };
+  // the queue is calm (extras hold still, like the reference) but reacts on the beats: heads turn toward the argument, a few gasp at "Already inside", occasional glances
+  const qExpr = (i, ff) => (ff >= 489 && ff < 535 && i % 3 === 1 ? 'shock' : ff >= 862 && ff < 905 && i % 2 === 0 ? 'shock' : ff >= 236 && ff < 296 && i % 4 === 0 ? 'stern' : i % 3 ? 'dazed' : 'pained');
+  const BEATS = [[236, 291], [401, 445], [489, 520], [862, 897], [1318, 1367], [1406, 1479]];
+  const queue = (n = 9, look = 0.5, joy = false, gap = 1.4) => { const w = ['x1', 'x2', 'x3', 'x4'], beat = BEATS.some(([a, c]) => f >= a && f < c);
+    for (let i = 0; i < n; i++) { const glance = (f + i * 37) % 170 < 22, lk = beat && i % 5 !== 2 ? 0.8 : glance ? (i % 2 ? -0.7 : 0.7) : look * (i % 2 ? -1 : 1) * 0.4;
+      P(w[i % 4], { seed: 20 + i, expr: joy ? 'nervous' : qExpr(i, f), R: 'hang', L: i % 2 ? 'hip' : 'hang', look: lk, bob: 0, tilt: 0, headTilt: Math.round(1.6 * Math.sin((f + i * 17) * 0.03)) }, [[-3.2, -1.6, 0.0][i % 3] + (i % 2 ? 0.25 : -0.1), 0, -4.2 - Math.floor(i / 3) * gap * 1.7], { s: 0.98 }); } };
+  // travellers crossing the far hall (life in the background of every wide)
+  const walkers = () => [[-13, 520, 0, 'x2'], [-15.5, 640, 200, 'x3'], [-18, 760, 400, 'x1']].forEach(([z, per, off, w], k) => { const t = ((f + off) % per) / per, dr = k % 2 ? -1 : 1;
+    P(w, { seed: 60 + k, expr: 'neutral', R: 'hang', L: 'hang', step: q((f * 0.06 + k * 0.3) % 1, 2), bob: 0, tilt: 0, headTilt: 0, look: 0 }, [dr > 0 ? lerp(-8.5, 8.5, t) : lerp(8.5, -8.5, t), 0, z], { s: 0.95, flip: dr < 0 }); });
+  // one suitcase near the lens in the blurred medium shots (foreground depth), fixed in the world per shot
+  const FGS = { stop: 1, line: -1, notin: 1, tap: -1, esim: 1, check: -1, ask: 1 };
+  const fgCase = () => { if (camAt(f).ins > 0.02) return; const m = Math.round((S.a + S.b) / 2), c = rawCam(m), fx = c.look[0] - c.pos[0], fz = c.look[2] - c.pos[2], l = Math.hypot(fx, fz), ux = fx / l, uz = fz / l, sd = FGS[S.id];
+    F('fg', (p) => suitcaseCard(p), [c.pos[0] + ux * 3.3 - uz * 0.62 * sd, 1.069 * 0.7, c.pos[2] + uz * 3.3 + ux * 0.62 * sd], 0.7, { tint: '#ffffff', order: 3 }); };
   const phoneAt = (draw, key, x, y, z, s, ex = {}) => F(key, draw, [x, y, z], s, ex);
   const HALL = S.loc === 'airport' && S.id !== 'end2' && S.id !== 'thumb';
   if (HALL) {
-    queue(S.id === 'end1' ? 24 : 22, 0.6, S.id === 'clerk', 0.8);
-    if (S.id !== 'clerk') P('clerk', { seed: 3, expr: S.id === 'end1' || f > 1300 ? 'nervous' : 'smile', R: 'hip', L: 'hip', headTilt: nod(f, 10, 2, 0.2) }, [2.6, 0, -7.2], { s: 1.0 });
+    queue(S.id === 'end1' ? 24 : 22, 0.6, S.id === 'clerk', 0.8); walkers(); if (FGS[S.id]) fgCase();
+    if (S.id !== 'clerk') P('clerk', { seed: 3, expr: S.id === 'end1' || f > 1300 ? 'nervous' : 'smile', R: 'hip', L: 'hip', headTilt: nod(f, 10, 2, 0.2) }, [1.8, 0, -7.2], { s: 1.0 });
   }
   switch (S.id) {
     case 'hook1': {
@@ -263,6 +303,13 @@ export const actorsAt = (f, T) => {
     if (!hasM) man({ expr: 'smile', R: 'hip', L: 'hip', look: -0.4 });
     if (!hasW) woman({ expr: 'dazed', R: 'cross', L: 'cross', look: 0.5 });
   }
+  if (depth === 0) {   // a shaped blink (half, shut, shut, half) covers every expression swap
+    const prev = [1, 2, 3, 4].map((k) => (f - k >= 0 && shotAt(f - k).id === S.id ? build(f - k, T, 1) : null));
+    return out.map((c) => { if (!c.spec) return c; let cur = c.spec.o.expr, age = -1;
+      for (let k = 0; k < 4 && prev[k]; k++) { const pk = prev[k].find((x) => x.spec && x.spec.who === c.spec.who && x.spec.o.seed === c.spec.o.seed); if (!pk) break; if (pk.spec.o.expr !== cur) { age = k; break; } cur = pk.spec.o.expr; }
+      return age < 0 ? c : R(T, c.spec.who, { ...c.spec.o, blink: [0.5, 1, 1, 0.5][age] }, c.spec.pos, c.spec.extra); });
+  }
   return out;
 };
+export const actorsAt = (f, T) => build(f, T, 0);
 export const fxAt = () => [];

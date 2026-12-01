@@ -69,6 +69,8 @@ const cobweb = (p, cx, cy, r, u) => {
 };
 
 /** front-facing Roman-era character. opts: expr, blink, look, facing, seed, L/R arm poses, tilt, headTilt, bob, nohelmet, light */
+/** reference-style edge shading: flat base colour, then a crisp crescent of shade (lavender, x ~0.85) along the lower-left edge; the lit shape is the same blob nudged up-right */
+const crescent = (p, pts, base, shade, dx, dy) => { p.poly(pts, base, 0); p.clip(pts, () => { p.poly(pts, shade, 0); p.poly(pts.map(([x, y]) => [x + dx, y + dy]), base, 0); }); };
 export const romanFront = (p, key, opts = {}) => {
   const O = typeof key === "string" ? OUTFITS[key] : key;
   const { expr = "neutral", blink = 0, look = 0, facing = 0, seed = 3, L = "hang", R = O.spear ? "spear" : "hang", tilt = 0, headTilt = 0,
@@ -155,7 +157,7 @@ export const romanFront = (p, key, opts = {}) => {
     p.gradFill(sk, O.tunic, mul(O.tunic, SH_CLOTH), light); p.poly(sk, null, ow * 0.8);
     if (O.armor) for (let i = -3; i <= 3; i++) { const x = tcx + i * 0.27 * T.a, st = [[x - 9 * u, torsoBot - 0.05 * HH], [x + 9 * u, torsoBot - 0.05 * HH], [x + 9 * u, torsoBot + 0.22 * HH], [x - 9 * u, torsoBot + 0.22 * HH]]; p.poly(st, old ? "#5e4632" : LEATHER, 1.6 * u); }
   }
-  p.gradFill(tp, O.tunic, mul(O.tunic, SH_CLOTH), light);
+  if (opts.edge) crescent(p, tp, O.tunic, mul(O.tunic, [0.72, 0.7, 0.9]), 0.22 * T.a, -0.05 * T.b); else p.gradFill(tp, O.tunic, mul(O.tunic, SH_CLOTH), light);
   p.clip(tp, () => {
     if (O.armor) {
       const top = chin - 0.1 * HH, bot = torsoBot - 0.25 * HH, n = 5;
@@ -202,7 +204,7 @@ export const romanFront = (p, key, opts = {}) => {
   if (helmet) galea(p, H, cx, hc, light, thick, ow, old, u);
   const hp = blobPts(cx, hc, H);
   if (O.hair && !helmet) { const hb = blobPts(cx, hc - 0.03 * HH, { ...H, a: H.a * 1.04, b: H.b * 1.05 }); p.poly(hb, O.hair, 0); }
-  p.shadedFill(hp, skin, mul(skin, SH_SKIN), light, H.a);
+  if (opts.edge) crescent(p, hp, skin, mul(skin, [0.8, 0.76, 0.93]), 0.2 * H.a, -0.15 * H.b); else p.shadedFill(hp, skin, mul(skin, SH_SKIN), light, H.a);
   p.inkRing(hp, ow, thick);
   if (helmet) {
     const bandY = hc - H.b * 0.42, bp = ellPts(cx, bandY, H.a * 1.05, H.b * 0.66, 180, 360, 0, 48);

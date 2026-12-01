@@ -115,6 +115,10 @@ class Card {
     [this.c, this.g] = (() => { const c = document.createElement('canvas'); c.width = CW; c.height = CH; return [c, c.getContext('2d')]; })();
     this.t = new THREE.CanvasTexture(this.c); this.t.colorSpace = THREE.SRGBColorSpace; this.t.anisotropy = 4;
     this.mat = new THREE.MeshBasicMaterial({ map: this.t, transparent: true, alphaTest: 0.02, side: THREE.DoubleSide, fog: true });
+    this.sh = { uShade: { value: 0 }, uSide: { value: 0 }, uLav: { value: new THREE.Color(1, 1, 1) } };
+    this.mat.onBeforeCompile = (shd) => { Object.assign(shd.uniforms, this.sh);
+      shd.fragmentShader = shd.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uShade; uniform float uSide; uniform vec3 uLav;')
+        .replace('#include <map_fragment>', '#include <map_fragment>\nif (uShade > 0.) { float cu = vMapUv.x*2.-1.; float sF = clamp(.5 - .5*cu*uSide*1.8, 0., 1.); diffuseColor.rgb *= 1. - uShade*.2*sF; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*uLav, sF*uShade*.55); diffuseColor.rgb *= mix(1. - .1*uShade, 1., smoothstep(0., .2, vMapUv.y)); }'); };
     this.mesh = new THREE.Mesh(cardGeo, this.mat); this.mesh.userData.nd = cardNd(this.t); this.mesh.castShadow = true;
     this.mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: this.t, alphaTest: 0.5 });
     this.blob = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, fog: true }));
@@ -136,9 +140,10 @@ const rtInk = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType });
 const fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), fsGeo = new THREE.PlaneGeometry(2, 2);
 const fs = (mat) => { const s = new THREE.Scene(); s.add(new THREE.Mesh(fsGeo, mat)); return s; };
 const inkU = { col: { value: rtColor.texture }, nd: { value: rtNd.texture }, res: { value: new THREE.Vector2(W, H) }, px: { value: 1.6 }, fogCol: { value: new THREE.Color() },
-  inkAmt: { value: 1 }, sat: { value: 1.08 }, lift: { value: new THREE.Color(0, 0, 0) }, gain: { value: new THREE.Color(1, 1, 1) }, vig: { value: 0.22 }, flash: { value: 0 } };
+  inkAmt: { value: 1 }, sat: { value: 1.08 }, lift: { value: new THREE.Color(0, 0, 0) }, gain: { value: new THREE.Color(1, 1, 1) }, vig: { value: 0.22 }, flash: { value: 0 },
+  gradeOn: { value: 0 }, con: { value: 0 }, shT: { value: new THREE.Color(0, 0, 0) }, hiT: { value: new THREE.Color(1, 1, 1) } };
 const inkScene = fs(new THREE.ShaderMaterial({ uniforms: inkU, vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`,
-  fragmentShader: `uniform sampler2D col, nd; uniform vec2 res; uniform float px, sat, vig, flash, inkAmt; uniform vec3 fogCol, lift, gain; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D col, nd; uniform vec2 res; uniform float px, sat, vig, flash, inkAmt, gradeOn, con; uniform vec3 fogCol, lift, gain, shT, hiT; varying vec2 vUv;
   float edgeAt(vec2 uv, float r){
     vec4 c = texture2D(nd, uv); if (dot(c.rgb,c.rgb) < .01) return 0.; float d = c.a; vec3 n = c.rgb*2.-1.;
     float e = 0.; float rr = r * clamp(7./d, .62, 1.25);
@@ -159,6 +164,9 @@ const inkScene = fs(new THREE.ShaderMaterial({ uniforms: inkU, vertexShader: `va
     c = mix(c, vec3(.012,.01,.014), e * inkAmt);
     if (flash < -0.5) c = vec3(e);
     float l = dot(c, vec3(.299,.587,.114)); c = mix(vec3(l), c, sat);
+    if (gradeOn > .5) {   // optional per-light grade: S-curve, violet shadows, warm highlights (off = identical to before)
+      vec3 cs = clamp(c, 0., 1.); c = mix(c, cs*cs*(3.-2.*cs), con);
+      float lum = dot(c, vec3(.299,.587,.114)); c += shT * (1. - smoothstep(0., .45, lum)); c *= mix(vec3(1.), hiT, smoothstep(.55, 1., lum)); }
     c = c*gain + lift;
     vec2 q = vUv-.5; c *= 1. - vig*dot(q*vec2(1.,.75), q*vec2(1.,.75))*2.2;
     c = mix(c, vec3(1.), flash);
@@ -181,6 +189,7 @@ dofScene.children[0].material.toneMapped = false;
 
 // ---------- per-frame state ----------
 const tmpV = new THREE.Vector3();
+let cardShade = 0; const cardLav = new THREE.Color(1, 1, 1);   // optional: light-aware shading on the 2D cards (0 = flat, as before)
 function applyLight(L, f) {
   hemi.color.set(L.sky); hemi.groundColor.set(L.ground); hemi.intensity = L.hemi;
   sun.color.set(L.sun); sun.intensity = L.sunI;
@@ -188,6 +197,8 @@ function applyLight(L, f) {
   skyU.top.value.set(L.skyTop); skyU.hor.value.set(L.skyHor); skyU.sunCol.value.set(L.sunDisc || '#000'); skyU.sunSize.value = L.sunSize || 0;
   inkU.inkAmt.value = L.ink ?? 1;   // optional per-light strength of the world ink (default 1 = unchanged; cards are never outlined by it)
   inkU.sat.value = L.sat; inkU.gain.value.set(L.gain || '#ffffff'); inkU.lift.value.set(L.lift || '#000000');
+  inkU.con.value = L.con || 0; inkU.shT.value.set(L.shT || '#000000'); inkU.hiT.value.set(L.hiT || '#ffffff'); inkU.gradeOn.value = (L.con || L.shT || L.hiT) ? 1 : 0;
+  cardShade = L.cardShade || 0; cardLav.set(L.cardLav || '#ffffff');
 }
 function placeSun(L, focus) {
   // sun direction from azimuth/elevation in world space
@@ -206,6 +217,9 @@ function drawActors(list, cam) {
     const s = a.s || 1; c.mesh.scale.set(s * (a.flip ? -1 : 1), s, s);
     c.mesh.rotation.set(0, Math.atan2(cam.position.x - a.x, cam.position.z - a.z) + (a.yaw || 0), a.roll || 0);
     c.mat.color.set(a.tint || '#ffffff'); c.mat.opacity = a.alpha ?? 1;
+    if (a.tintRGB) c.mat.color.setRGB(a.tintRGB[0], a.tintRGB[1], a.tintRGB[2]);   // optional HDR/coloured tint (window-light pools)
+    c.sh.uShade.value = cardShade;
+    if (cardShade > 0) { const yaw = c.mesh.rotation.y, sd = skyU.sunDir.value, hl = Math.hypot(sd.x, sd.z) || 1; c.sh.uSide.value = ((sd.x * Math.cos(yaw) - sd.z * Math.sin(yaw)) / hl) * (a.flip ? -1 : 1) * Math.min(1, hl * 1.6); c.sh.uLav.value.copy(cardLav); }
     c.mesh.castShadow = a.shadow !== false;
     c.mesh.renderOrder = a.order || 2;
     if (a.blob !== false && a.y < DECK + 0.5) { c.blob.visible = true; c.blob.position.set(a.x, (a.ground ?? DECK) + 0.02, a.z); c.blob.scale.set(0.95 * s, 0.6 * s, 1); }
@@ -226,7 +240,7 @@ const swapForNd = (on) => {
   });
 };
 
-window.renderFrame = (f) => {
+const renderCore = (f, target = null) => {
   const S = shotAt(f), L = lightFor(S, f), C = camAt(f);
   applyLight(L, f);
   camera.position.set(...C.pos); camera.up.set(0, 1, 0); camera.lookAt(...C.look); camera.rotateZ(rx(C.roll || 0));
@@ -249,8 +263,20 @@ window.renderFrame = (f) => {
   renderer.setRenderTarget(rtInk); renderer.render(inkScene, fsCam);
   // lens
   dofU.focus.value = D.focus; dofU.cinf.value = D.cinf; dofU.near.value = D.near ?? 1;
-  renderer.setRenderTarget(null); renderer.render(dofScene, fsCam);
+  renderer.setRenderTarget(target); renderer.render(dofScene, fsCam);
   return true;
+};
+// optional crossfade between places: story.xfadeAt(f) -> { from: frame, t: 0..1 } renders both frames and dissolves (no story export = no change)
+let rtX1 = null, rtX2 = null, mixScene = null; const mixU = { a: { value: null }, b: { value: null }, t: { value: 0 } };
+window.renderFrame = (f) => {
+  const X = story.xfadeAt ? story.xfadeAt(f) : null;
+  if (!X) return renderCore(f, null);
+  if (!rtX1) { rtX1 = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType }); rtX2 = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType });
+    mixScene = fs(new THREE.ShaderMaterial({ uniforms: mixU, toneMapped: false, vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`,
+      fragmentShader: `uniform sampler2D a, b; uniform float t; varying vec2 vUv; void main(){ gl_FragColor = linearToOutputTexel(vec4(mix(texture2D(a, vUv).rgb, texture2D(b, vUv).rgb, t), 1.)); }` })); }
+  renderCore(X.from, rtX1); renderCore(f, rtX2);
+  mixU.a.value = rtX1.texture; mixU.b.value = rtX2.texture; mixU.t.value = X.t;
+  renderer.setRenderTarget(null); renderer.render(mixScene, fsCam); return true;
 };
 window.TOTAL = TOTAL;
 window.ready = true;

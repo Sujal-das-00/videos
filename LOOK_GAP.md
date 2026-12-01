@@ -79,3 +79,25 @@ New engine helper `glideFrom` in `engine/motion.js`: instead of a hard cut, the 
 
 Camera speed stats stay in the reference range (median 5.6-6.8 px/f, move peak 14-20 px/f). Remaining cuts are real changes of place, flash stings, or (Naples) shots whose characters move or appear between shots.
 Open: Naples needs a restaging pass (persistent barista/tourist/stranger like the airport hall) to lose its remaining cuts; place changes should become 6-8 f crossfades; colour grade (fix 3), insert shots (5), light pools (6) are not started.
+
+### 2026-12-01 (later): airport-esim only, fixes 3, 5, 6, 7 + dissolves + micro-animation
+Engine (`engine/main.js`) gained opt-in features that other videos do not use: a per-light grade (S-curve `con`, violet shadow tint `shT`, warm highlight tint `hiT`, warm black lift), light-aware card shading (`cardShade`, `cardLav`; side gradient toward the key, lavender shade, floor AO), HDR card tint (`tintRGB`) and a story-driven dissolve (`xfadeAt`). Checked: millionaire f150 and f1300 and naples f400 render pixel-identical (max diff 0) before and after.
+Airport look: sun from the right-back through three skylights (az -60, el 34), real cast shadows, bright floor pools and light shafts that follow the actual light direction, drifting dust, warm terrazzo floor, teal wainscot + sand wall + orange band, warm wood ceiling with violet beams, self-lit signs, departures board whose rows flip, swaying hanging signs, a plane creeping past the window, three travellers crossing the far hall, world ink on (0.9). Characters standing in a sunbeam are warmer and brighter, the rest slightly cool. Camera: nine prop inserts reached by push-ins from inside the parent shot (QR, chip, maps, chat, pin, BUILT IN, SiMClaire card, toggle, eSIM + padlock), a blurred foreground suitcase in seven medium shots, five 8-frame dissolves at the place changes (these still register as camera cuts in `camstats`). Acting: the queue is calm but turns its heads on the beats, gasps at "Already inside", glances now and then; every expression swap gets a shaped blink (half, shut, shut, half).
+
+| airport-esim, sampled frames | before | now | reference (interior) |
+|---|---|---|---|
+| luma p50 | 0.69 | **0.44** | 0.45 |
+| lit chroma C* p50 / p90 | 4.3 / 39.7 | **28.0 / 52.0** | 28.4 / 54.9 |
+| saturation p50 | 0.09 | **0.44** | 0.42 |
+| highlight share (Y > .7) | 0.46 | **0.18** | 0.24 |
+| shadow share (Y < .3) | 0.10 | **0.23** | 0.36 |
+| warm lifted black point R | 1 | **37** | 35 |
+| vignette corner/centre | 1.14 | 0.95 (then vig raised 0.5 to 0.8, not re-measured) | 0.67 |
+
+Camera after the inserts and dissolves (airport-esim): 11 detected cuts = 2.0 per 10 s (5 are the 8-frame dissolves, the rest are real place changes and flash stings), median speed 6.7 px/f, but the prop push-ins make the move peak median 40 px/f (reference 14, its p90 36, whips up to 93) with 13 f attack and release: they read as snap zooms. If they feel too fast on the render, lengthen `ri`/`ro` in `insW` (story.js) or push the insert cameras back.
+Not measured yet: the real render. Motion, the dissolve timing, the dust and how the blurred foreground suitcase moves with the camera are only checked on stills.
+
+### 2026-12-01 (edges): reference edge shading applied to airport-esim
+What the reference does (outlines report + crops): near-black world ink, crisp and constant in width (3.1 px at 1080p for silhouettes and depth jumps, about 2.2 px for creases, none on wall/floor joints), thick-thin plum character outline (4.6 px), flat fills with a crisp shaded crescent along the lower-left edge, and a world full of small trims and frames that the ink follows.
+Measured on ours: ink width is already right (median 4.0 px FWHM on the edge mask, reference 3.4) and overall dark-stroke coverage matches (3.2 % vs 3.1 %, core luma 0.20 vs 0.19). The gap was elsewhere: the hall was a few huge flat boxes (few edges to ink), and characters used a soft vertical gradient instead of the crescent.
+Changes (airport only): characters use `edge: 1` (new opt-in in `engine/cast/roman.js`): flat base colour plus a lavender crescent on the head and torso, thick-thin ink ring unchanged; ink strength 0.9 to 1.0; hall detail so the ink has edges (pilasters with base and cap, skirting, cream wainscot rail, travel posters, cream-framed counter with top and base trim). millionaire f150 re-rendered pixel-identical after the cast change. New tool `tools/edgestats.py` measures ink width from edge-mask renders (`HASH="#e" OUT=<dir> node tools/render.mjs <video> <frames>`).
