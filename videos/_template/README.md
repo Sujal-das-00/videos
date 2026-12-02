@@ -1,4 +1,6 @@
 # {{TITLE}}
+**House look: read `STYLE.md` before building anything.** This template already uses it (light + grade, gliding camera, inserts, dissolves, edge-shaded characters, sunbeam, micro-animation); `videos/airport-esim` is the full example.
+
 Checklist
 1. `script.txt` → narration · record `voice.mp3` (ElevenLabs, no music) and drop it in this folder.
 2. `python3 tools/timing.py videos/{{SLUG}}/voice.mp3 videos/{{SLUG}}/script.txt --out videos/{{SLUG}}/work` → phrase times.

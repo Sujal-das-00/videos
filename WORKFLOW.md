@@ -34,6 +34,15 @@ not the art style**. Rules now:
 * Facts: real facts told as a story are preferred (easy to defend for a travel brand); legend/parable only if clearly flagged. Still verify every claim.
 * Model script for P1: Matera (hook → mock by clerk → donkey joke → "You see, because everyone left nobody modernized it" → clerk's line returns as last words).
 
+## 1c. House look — MANDATORY for every new video (approved by the user 2026-12-02)
+**Read `STYLE.md` before writing any story.js or world.js.** Every video must look and move like `videos/airport-esim` (the reference implementation).
+`npm run new` starts from a template that already has the whole look wired (premium light + grade, gliding camera without cuts, wide shot mix, prop
+push-in inserts, 8-frame dissolves between places, rare blur + blurred foreground object, edge-shaded characters, sunbeam pools/shafts/dust, calm extras
+that react on beats, blink on every expression swap, micro-animation in the set, a window/door onto a layered scene in haze).
+The look is measured, not guessed: hit the targets in `STYLE.md` §8 with `tools/camstats.mjs`, `shotmix.mjs`, `zoomcalc.mjs`, `lookstats.py`,
+`bgstats.py`, `blurstats.py`, `edgestats.py` before calling a video done. Background: `LOOK_GAP.md` (measured gap + progress log) and
+`BACKGROUND_STYLE.md` (how the reference backgrounds are designed).
+
 ## 2. The pipeline (per video) — do these in order, ask the user at the gates
 1. **Ideas** (10 original ideas, mixed pillars, each: title, hook line, twist, why it animates, true/legend). **Verify every factual claim with web search**
    and flag disputed numbers ("say about a meter"). No real living people, no brand mascots, nothing political/graphic. Offer 2 top picks.
@@ -46,7 +55,7 @@ not the art style**. Rules now:
    (silence-aligned estimates, ±0.3 s; no ASR installed). Total frames = round(duration × 30); set `TOTAL` in `story.js`.
 5. **Shot plan** (`PLAN.md`) — one shot per phrase or merge small ones; every sentence illustrated literally with props; vary shot sizes; light/colour
    changes per beat; pictures land 0–3 frames **before** their words; the twist line gets a sting/stop.
-6. **Build**: `world.js` (3D set) + `story.js` (shots, lights, cameras, actors, fx). Characters can be added via `export const setup = (T) => {T.OUTFITS.x = {...}}`.
+6. **Build** (follow `STYLE.md`): `world.js` (3D set: §4 of STYLE.md) + `story.js` (shots, lights, cameras, actors, fx: §1-3). Characters can be added via `export const setup = (T) => {T.OUTFITS.x = {...}}`.
 7. **Look-check stills**: `node tools/render.mjs <name> "0,60,120,…"` then `python3 tools/sheet.py videos/<name>/frames videos/<name>/stills/contact_sheet.jpg 7`
    and **look at the sheet** (Read the image). Fix traps (see §6). Send the contact sheet to the user (SendUserFile).
 8. **Sound**: write `audio.py` (see §5) → `npm run audio -- <name>` → `mix_raw.wav`. Sound is levelled against the voice by `tools/mix.py`.
@@ -114,6 +123,11 @@ slide, engine_idle, bell, sparkle, pop, boing, riser, chime, splash, lap, creak,
 * `ffmpeg -frames:v` is an OUTPUT option (place after the inputs). Paths in ffmpeg filters must be relative (Windows drive colons break them).
 * Don't run `node run.mjs` (no `--dry`) casually in a repo with one video — it starts a real render.
 
+* **House-look traps** (2026-12-02): never put a transparent plane that writes depth in front of cards — additive light pieces get `userData.ndSkip`, `depthWrite: false`;
+  walls `cast: false` or the sun never reaches an interior; signs on `MeshBasicMaterial` or they go grey in shade; a glide between shots pops if a character
+  exists in one shot but not the next (make the set persistent or mark `cut: true`); insert push-ins faster than ~25 f read as snap zooms; vignette > 1 turns
+  the corners black; engine features must stay opt-in — after an engine edit, pixel-diff one frame of another video (max diff 0).
+
 ## 7. Status (2026-11-30)
 * **japan-tipping** ("Don't tip in Japan", 38.27 s, 1148 f): complete in the repo (set, story, old audio, thumbnail "DON'T TIP! / IN JAPAN", youtube.md incl. Hindi dub).
   Frames/MP4 are rendered on the user's other laptop. No captions yet (can add: run timing.py then captions.py).
@@ -129,11 +143,15 @@ slide, engine_idle, bell, sparkle, pop, boing, riser, chime, splash, lap, creak,
   Italian coperto, Greek toilet-paper bin, eSIM + bank-code skit, "is your phone eSIM-compatible", Vietnam $700 week (needs price research).
   Facts for those were web-checked on 2026-11-30 (sources in the earlier chat); re-verify before scripting.
 
+* **airport-esim** (P4, 55.8 s): the house-look reference (2026-12-02). Pushed by the user; renders on the other machine with `node run.mjs airport-esim`.
+  millionaire-100 and naples-suspended-coffee only have the earlier camera/shot-size pass (not the full house look).
+
 ## 8. User preferences (follow these)
 * English by default; concise answers; show contact sheets/thumbnails (SendUserFile) instead of long descriptions.
 * **Give scripts and ideas in chat, not in .md files.** Every script comes with its ElevenLabs block (see §2 step 2).
 * If a script feels flat ("not very engaging"), rework it with the cartoon-audio-short skill's structure before showing it.
 * **Don't ask unnecessary questions; don't stop mid-task** ("it's too much time"). Ask only for the idea pick / push approval / voice upload.
+* **Animation style: the house look in `STYLE.md` every time** (the user approved the airport-esim result: "the animation is good").
 * Calm, smooth sound; captions only when asked (then "viral" style); thumbnails use 2–3 bold words + small tag.
 * Render happens elsewhere → keep everything committed so `git pull && node run.mjs <video>` works; don't depend on this machine's local state.
 * Keep the repo public-safe: no emails, tokens or personal details; the ElevenLabs voice files are committed (user accepted a public repo).
