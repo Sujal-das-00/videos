@@ -128,6 +128,8 @@ slide, engine_idle, bell, sparkle, pop, boing, riser, chime, splash, lap, creak,
   exists in one shot but not the next (make the set persistent or mark `cut: true`); insert push-ins faster than ~25 f read as snap zooms; vignette > 1 turns
   the corners black; engine features must stay opt-in — after an engine edit, pixel-diff one frame of another video (max diff 0).
 
+* **Outdoor traps** (giethoorn, 2026-12-02): the ink pass draws black lines across any big flat surface seen at a grazing angle beyond ~5-15 m (far water, ground, brick path look "dark purple") — give those meshes `userData.nd` = a constant-depth material (`capNd` in giethoorn/world.js) or `userData.ndSkip = true` for the horizon-level ground (a capped depth also defeats the distance fade, so a horizon line appears: use ndSkip there). Engine clouds are flat slabs: hide most of them from world.js. A solid extruded hull reads better than a half-sphere bowl; sink the hull 0.2 m so the waterline cuts it. FX cards are positioned by their visual centre (`FX` subtracts 1.069 m x scale): add that back when you place a prop on the ground. Camera shots that ride a moving boat need `longGlide` (a glide over most of the shot) or they read as cuts in `camstats.mjs`.
+
 ## 7. Status (2026-11-30)
 * **japan-tipping** ("Don't tip in Japan", 38.27 s, 1148 f): complete in the repo (set, story, old audio, thumbnail "DON'T TIP! / IN JAPAN", youtube.md incl. Hindi dub).
   Frames/MP4 are rendered on the user's other laptop. No captions yet (can add: run timing.py then captions.py).
@@ -145,6 +147,8 @@ slide, engine_idle, bell, sparkle, pop, boing, riser, chime, splash, lap, creak,
 
 * **airport-esim** (P4, 55.8 s): the house-look reference (2026-12-02). Pushed by the user; renders on the other machine with `node run.mjs airport-esim`.
   millionaire-100 and naples-suspended-coffee only have the earlier camera/shot-size pass (not the full house look).
+
+* **giethoorn** (P1, 73.87 s = 2216 f, 2026-12-02): "This Dutch village has no roads" — Tourist + Jaap (boat rental), Giethoorn canal set (water street, thatched cottages, boat at every door, arched footbridges, rental dock with chalkboard/clock/flag) and a `bog` place reused twice (goat-horn legend, peat -> canals -> islands -> bridges). House look, 8 dissolves/cuts (1.1 per 10 s), no captions, no brand. Files: `world.js`, `story.js`, `layout.js`, `props.js`, `audio.py` + `mix_raw.wav`, `PLAN.md`, `youtube.md`, `out/thumbnail.png`. Nothing committed; not rendered here (`node run.mjs giethoorn` on the render machine).
 
 ## 8. User preferences (follow these)
 * English by default; concise answers; show contact sheets/thumbnails (SendUserFile) instead of long descriptions.

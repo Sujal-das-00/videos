@@ -1,0 +1,43 @@
+{
+ "title": "Giethoorn",
+ "slug": "giethoorn",
+ "fps": 30,
+ "thumbnail": {
+  "text": "NO ROADS?|NO PROBLEM!",
+  "tag": "GIETHOORN",
+  "frame": 5000
+ },
+ "musicDb": -16,
+ "sfxDb": -17,
+ "captionKeys": [
+  "roads",
+  "water",
+  "boat",
+  "door",
+  "road",
+  "sail",
+  "weirder",
+  "Giethoorn",
+  "goat",
+  "horns",
+  "flag",
+  "bridges",
+  "bridge",
+  "wins",
+  "phone",
+  "whisper",
+  "electric",
+  "silent",
+  "duck",
+  "thatched",
+  "peat",
+  "canals",
+  "island",
+  "Steenwijk",
+  "bus",
+  "eleven",
+  "crowds",
+  "float",
+  "better"
+ ]
+}
