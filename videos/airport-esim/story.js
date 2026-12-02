@@ -46,7 +46,7 @@ export const setup = (T) => {
 // ---------- light ----------
 // Premium balance: sun from the right-back (az -60, el 34; matches world.js) through skylights, cool violet fill, warm floor bounce, S-curve + violet shadows + warm highlights, vignette,
 // light-aware card shading. Hall interior targets from the reference study: Y' p50 .45, vignette corner/centre .67, lit chroma p50 ~28.
-const BASE = { az: -60, el: 34, sky: '#c2d0ff', ground: '#f6d2a4', hemi: 1.75, sun: '#ffdca8', sunI: 2.5, fog: '#e6e0ea', fogNear: 45, fogFar: 230, skyTop: '#9fcff0', skyHor: '#f4faff', sat: 1.14, vig: 0.8, shadowExt: 16, tint: '#ffffff',
+const BASE = { az: -60, el: 34, sky: '#c2d0ff', ground: '#f6d2a4', hemi: 1.9, sun: '#ffdca8', sunI: 2.5, fog: '#cfd2ea', fogNear: 15, fogFar: 260, skyTop: '#3f80d6', skyHor: '#c9d6ee', sat: 1.15, vig: 0.8, shadowExt: 16, tint: '#ffffff',
   ink: 1.0, con: 0.3, shT: '#1c1236', hiT: '#fff0d8', lift: '#160a0c', cardShade: 0.9, cardLav: '#d6ccff' };
 export const LIGHTS = {
   hall: BASE,
@@ -129,8 +129,10 @@ const XF = [575, 664, 752, 1174, 1270];
 export const xfadeAt = (f) => { for (const a of XF) if (f >= a && f < a + 8) return { from: a - 1, t: M.smooth((f - a + 0.5) / 8) }; return null; };
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 // lens blur only on the intimate medium shots (reference: ~1/3 of frames, 8-14 px at 1080); wides and two-shots stay sharp
-const BLUR = { line: 11, notin: 11, tap: 11, esim: 10, check: 11, stop: 6, ask: 6 };
-export const dofAt = (f) => { const S = shotAt(f), c = camAt(f); return { focus: Math.min(dist(c.pos, c.look), 60), cinf: lerp(BLUR[S.id] ?? 0, 14, c.ins || 0) }; };
+// measured on both reference sets: the background is clearly blurred on ~13 % of frames (sigma720 ~1.5-1.7 when on), so blur lives in the prop inserts;
+// medium shots with a foreground suitcase get only a light lens so the suitcase near the lens goes soft while the room stays readable
+const BLUR = {}; const FGLENS = ['stop', 'line', 'notin', 'tap', 'esim', 'check', 'ask'];
+export const dofAt = (f) => { const S = shotAt(f), c = camAt(f); return { focus: Math.min(dist(c.pos, c.look), 60), cinf: lerp(BLUR[S.id] ?? (FGLENS.includes(S.id) ? 3 : 0), 8, c.ins || 0), near: FGLENS.includes(S.id) && !(c.ins > 0.3) ? 4 : 1 }; };
 export const worldAt = (f) => ({ loc: shotAt(f).loc });
 
 // ---------- cards ----------

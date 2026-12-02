@@ -29,3 +29,30 @@ Sources: mromidev/claude-animated-shorts (depth, lighting, outlines, textures re
 | darkest cluster | 0.13 | 0.24 |
 
 Planned rebuild (not done yet): bold teal-and-cream checker floor with confetti flecks (darker, in perspective); colour-blocked walls (mustard back wall, teal wainscot, cream upper side walls); round pendant lamps; an animated wall clock; a striped-awning coffee kiosk and more props; violet haze fog (fog near 10 m, far 70 m); vignette raised (vig about 1.3); keep the sun pools so the subject band stays the brightest.
+
+## 5. Result of the airport rebuild (8 stills, `tools/bgstats.py`)
+| | reference | before | now |
+|---|---|---|---|
+| bottom third luma | 0.33 | 0.55 | 0.41 |
+| corner/centre | 0.66 | 0.82 | **0.65** |
+| colourful clusters | 4 | 2-4 | **4.5** |
+| top third luma | 0.36 | 0.36 | 0.37 |
+| dominant saturation | 0.48 | 0.37 | 0.39 |
+| darkest cluster | 0.13 | 0.24 | 0.19 |
+Done: bold teal-and-cream checker floor with confetti, mustard back wall above the teal wainscot, round pendant lamps, a wall clock whose hands turn, a striped-awning coffee kiosk, violet haze (fog 10-75 m), vignette 0.8, saturation 1.25, hemi 1.9. Still short of the reference: the floor is lighter than its 0.33, saturation is a little low, and the middle band (0.41) is not yet the brightest third (0.44). Only the airport uses this look; the other videos are unchanged.
+
+## 6. Background blur and background elements, matched (2026-12-02, `tools/blurstats.py`)
+Measured on both reference sets with one tool at one scale (every frame resampled to 540 px wide; blur = defocus sigma at 720 px from the gradient ratio at edges; background = 6-30 % of the height). "YOURS" = 95 frames from ~/Documents/Ref-1..3.mp4 (one every 2 s).
+
+| | repo refs | your refs | airport before | airport now |
+|---|---|---|---|---|
+| frames with a clearly blurred background (sigma720 > 1.2) | 13 % | 13 % | 38 % | **10 %** |
+| background sigma when blurred | 1.52 | 1.66 | 1.61 | 1.9 (insert lens then lowered 10 to 8 px) |
+| background sigma p90 | 1.36 | 1.24 | 1.86 | **1.24** |
+| flat (calm) share of the background | 0.67 | 0.59 | 0.59 | **0.65** |
+| big colour shapes in the background band | 20.5 | 22 | 19 | 18.5 |
+| fine-detail share | 0.15 | 0.18 | 0.19 | 0.23 |
+| background saturation | 0.45 | 0.36 | 0.52 | 0.57 |
+
+Changes: lens blur only in the prop inserts (8 px at 1080p) plus a light lens (3 px, near x4) in the medium shots so the foreground suitcase goes soft while the room stays sharp; the back wall now has a real window opening onto a 3D apron in depth (tarmac with taxi lines, three parked jets, a terminal with jet bridges, a control tower, a hangar, hills in the haze; the small jet taxis across the window); haze fog 15-260 m in the horizon colour, deeper sky; calmer ceiling (low-contrast boards, half the beams in a soft colour); less saturated mustard wall; saturation 1.15.
+Still above the references: fine detail (0.23 vs 0.15-0.18) and background saturation (0.57 vs 0.36-0.45), mostly the yellow SIM CARDS sign and the coloured blocks in the upper band.
