@@ -11,13 +11,13 @@ import { coffinCard, trolleyCard, wheelchairCard, helmetCard, vialCard, germCard
 export const FPS = 30, TOTAL = 1957, DECK = 0;
 export const SHOTS = [
   { id: 'hook', cut: true, a: 0, b: 97, light: 'dusk', loc: 'strip' },
-  { id: 'snow', cut: true, a: 98, b: 177, light: 'dusk', loc: 'cem' },
+  { id: 'snow', a: 98, b: 177, light: 'dusk', loc: 'cem' },
   { id: 'two1', a: 178, b: 244, light: 'dusk', loc: 'cem' },
   { id: 'two2', a: 245, b: 318, light: 'dusk', loc: 'cem' },
   { id: 'polish', a: 319, b: 429, light: 'dusk', loc: 'cem' },
-  { id: 'ill', cut: true, a: 430, b: 554, light: 'dusk', loc: 'strip' },
+  { id: 'ill', a: 430, b: 554, light: 'dusk', loc: 'strip' },
   { id: 'wave', a: 555, b: 648, light: 'dusk', loc: 'strip' },
-  { id: 'cabin', cut: true, a: 649, b: 723, light: 'dusk', loc: 'strip' },
+  { id: 'cabin', cut: true, a: 649, b: 723, light: 'gold', loc: 'cabin' },
   { id: 'wild', cut: true, a: 724, b: 773, light: 'eerie', loc: 'cem' },
   { id: 'seven', a: 774, b: 912, light: 'eerie', loc: 'cem' },
   { id: 'dig', a: 913, b: 1061, light: 'eerie', loc: 'cem' },
@@ -67,7 +67,8 @@ export const lightFor = (S) => ({ ...LIGHTS[S.light] });
 const tintOf = (S) => LIGHTS[S.light].tint;
 
 // ---------- helpers ----------
-const LOCX = { strip: 0, cem: 500, ground: 1000, main: 1500 };
+const LOCX = { strip: 488, cem: 500, ground: 1000, main: 1500, cabin: 2000 };   // strip + cem share one world (loc 'field'): no cut between them
+const wl = (S) => (S.loc === 'strip' || S.loc === 'cem' ? 'field' : S.loc);
 const A = (loc, p) => [LOCX[loc] + p[0], p[1], p[2]];
 const K = (f, loc, pos, look, fov, extra = {}) => ({ f, pos: A(loc, pos), look: A(loc, look), fov, ...extra });
 const mv = (f, a, b, x0, x1) => lerp(x0, x1, M.smooth(ramp(f, a, b)));
@@ -77,8 +78,8 @@ const nod = (f, a, amp = 3, sp = 0.45) => q(amp * Math.sin((f - a) * sp), 0);
 const LX = 1.3, LZ = -3.6;                                           // lift + cargo door (strip)
 const CZ = -2.4;                                                     // the cast stands here in the cemetery (Rolf's hut is behind, front face z = -3.4)
 const TX = 0.62, RX = -0.6;                                          // tourist (screen-right) and Rolf (screen-left)
-const SEVENX = (i) => -4.5 - 0.95 * i, SEVENZ = -3.2;                // the seven miners' crosses
-const DIGX = -7.2;                                                   // where the scientists dig, in front of the seven
+const SEVENX = (i) => 6.2 + 0.95 * i, SEVENZ = -3.2;                // the seven miners' crosses
+const DIGX = 9.2;                                                   // where the scientists dig, in front of the seven
 
 // ---------- the hook (0-3 s): a 3/4 view of the plane's nose, a belt loader at its side door, the coffin rides up the belt ----------
 const HY = -1.07, HPX = 1.2, HPZ = -7.0;                            // hook plane pose (yaw: nose toward the camera, door on the camera-left side)
@@ -100,11 +101,11 @@ const CAMS = {
   two2: [K(245, 'cem', [0.3, 1.3, 4.0], [-0.2, 1.5, CZ], 42), K(318, 'cem', [-0.3, 1.25, 3.6], [-0.4, 1.5, CZ], 38)],
   polish: [K(319, 'cem', [-0.2, 1.3, 4.2], [0.0, 1.5, CZ], 42), K(430, 'cem', [0.2, 1.3, 3.9], [0.0, 1.45, CZ], 38)],
   ill: [K(430, 'strip', [-2.2, 1.5, 3.4], [-1.2, 1.1, -1.0], 48), K(554, 'strip', [0.2, 2.0, 3.2], [1.6, 1.3, -1.9], 44)],
-  wave: [K(555, 'strip', [0.0, 2.0, 3.2], [1.7, 1.5, -2.1], 44), K(648, 'strip', [-2.0, 2.4, 5.4], [1.6, 1.6, -2.2], 50)],
-  cabin: [K(649, 'strip', [-0.2, 2.0, -0.6], [-0.3, 1.9, -6.3], 48), K(690, 'strip', [1.2, 2.0, -0.8], [1.2, 1.9, -6.3], 48), K(723, 'strip', [1.5, 2.0, -0.8], [1.6, 1.9, -6.4], 48)],
-  wild: [K(724, 'cem', [-0.8, 1.6, 4.2], [-5.5, 1.2, -3.0], 50), K(773, 'cem', [-2.0, 1.6, 3.6], [-6.2, 1.25, -3.0], 48)],
-  seven: [K(774, 'cem', [-2.0, 1.7, 3.6], [-6.5, 1.3, -3.0], 50), K(912, 'cem', [-3.6, 2.0, 2.6], [-8.4, 1.4, -3.0], 52)],
-  dig: [K(913, 'cem', [-4.6, 1.5, 2.4], [DIGX, 1.3, -1.7], 46), K(1061, 'cem', [-5.0, 1.4, 1.8], [DIGX, 1.35, -1.7], 40)],
+  wave: [K(555, 'strip', [0.0, 2.0, 3.2], [1.7, 1.5, -2.1], 44), K(648, 'strip', [0.3, 1.7, -0.2], [2.2, 1.4, -2.3], 38)],
+  cabin: [K(649, 'cabin', [-3.0, 1.5, 1.9], [-2.2, 1.1, -0.5], 80), K(690, 'cabin', [-1.0, 1.5, 1.9], [0.0, 1.1, -0.5], 80), K(723, 'cabin', [-0.2, 1.6, 1.8], [0.6, 1.2, -0.5], 76)],
+  wild: [K(724, 'cem', [1.0, 1.6, 4.2], [7.0, 1.2, -3.0], 50), K(773, 'cem', [2.6, 1.6, 3.6], [8.0, 1.25, -3.0], 48)],
+  seven: [K(774, 'cem', [2.6, 1.7, 3.6], [8.2, 1.3, -3.0], 50), K(912, 'cem', [4.4, 2.0, 2.6], [10.2, 1.4, -3.0], 52)],
+  dig: [K(913, 'cem', [6.4, 1.5, 2.4], [DIGX, 1.3, -1.7], 46), K(1061, 'cem', [7.0, 1.4, 1.8], [DIGX, 1.35, -1.7], 40)],
   thaw: [K(1062, 'ground', [0.0, 2.6, 8.8], [0.0, 1.0, 0.0], 54), K(1175, 'ground', [0.0, -2.6, 7.6], [0.0, -3.4, 0.0], 50)],
   freezer: [K(1176, 'ground', [0.0, -3.4, 7.4], [0.0, -4.6, 0.0], 46), K(1238, 'ground', [0.0, -4.8, 5.6], [0.0, -5.1, 0.0], 40)],
   frozen: [K(1239, 'ground', [0.0, -4.8, 5.4], [0.0, -5.1, 0.0], 40), K(1337, 'ground', [0.0, -4.9, 4.6], [0.0, -5.1, 0.0], 36)],
@@ -114,7 +115,7 @@ const CAMS = {
   rolf: [K(1591, 'cem', [-1.7, 1.2, 3.8], [-0.2, 1.9, -3.0], 40), K(1686, 'cem', [-1.2, 1.2, 3.4], [-0.4, 2.0, -3.0], 36)],
   sleep: [K(1687, 'cem', [-0.5, 1.4, 3.6], [0.0, 1.5, -4.0], 44), K(1799, 'cem', [0.5, 3.0, 9.0], [0.0, 1.2, -5.0], 54)],
   shovel: [K(1800, 'cem', [-0.1, 1.4, 3.4], [-0.5, 1.0, CZ], 42), K(1883, 'cem', [-0.2, 1.4, 3.0], [-0.5, 1.0, CZ], 38)],
-  sign: [K(1884, 'cem', [-0.2, 1.6, 4.4], [-0.3, 1.4, -3.0], 44), K(1956, 'cem', [3.0, 6.0, 8.0], [3.4, 2.8, -19.5], 52)],
+  sign: [K(1884, 'cem', [-0.2, 3.6, 5.0], [-0.3, 3.2, -3.0], 44), K(1920, 'cem', [0.0, 4.8, 8.0], [0.0, 4.9, -11.8], 50), K(1956, 'cem', [0.0, 4.8, 11.5], [0.0, 4.9, -11.8], 50)],
   thumb: [K(5000, 'cem', [0.1, 1.3, 3.0], [0.0, 1.5, CZ], 42)],
 };
 const KICKS = [{ f: 1180, a: 0.012 }, { f: 1735, a: 0.012 }, { f: 266, a: 0.02 }];
@@ -122,7 +123,7 @@ const rawCam = (f) => {
   const S = shotAt(f), c = camFromKeys(CAMS[S.id], f, { creep: 0.0005, kicks: KICKS });
   c.shadowAt = [c.look[0], 0, c.look[2]];
   const fl = (a, d, v) => (f >= a && f < a + d ? v * (1 - (f - a) / d) : 0);
-  c.flash = Math.max(0, fl(649, 5, 0.3));       // flash sting at the cut into the cabin
+  c.flash = 0;
   return c;
 };
 const prevShot = (S) => SHOTS[SHOTS.indexOf(S) - 1];
@@ -134,23 +135,27 @@ const INS = [
   { a: 1806, b: 1880, loc: 'cem', look: [RX - 0.35, 0.8, CZ], off: [0.7, 0.1, 2.4], fov: 30 },     // the shovel stays spotless
 ];
 const insW = (f, I) => { const n = I.b - I.a, ri = Math.min(28, n * 0.5), ro = Math.min(26, n * 0.45); return M.smooth(ramp(f, I.a, I.a + ri)) * (1 - M.smooth(ramp(f, I.b - ro, I.b))); };
+// the two crossings of the snowfield (airstrip <-> cemetery): the camera glides over almost the whole shot, so it reads as ONE continuous movement
+const longGlide = (f, S) => { const c = rawCam(f), e = rawCam(S.a - 1), n = Math.round((S.b - S.a) * 0.92), t = M.smooth(clamp((f - S.a) / n));
+  return { ...c, pos: lerp3(e.pos, c.pos, t), look: lerp3(e.look, c.look, t), fov: lerp(e.fov, c.fov, t), roll: lerp(e.roll || 0, c.roll || 0, t) }; };
 export const camAt = (f) => {
-  const S = shotAt(f), c = glideFrom(rawCam, f, S, prevShot(S));
+  const S = shotAt(f), pv = prevShot(S), c = (S.id === 'snow' || S.id === 'ill') ? longGlide(f, S) : glideFrom(rawCam, f, { ...S, loc: wl(S) }, pv && { ...pv, loc: wl(pv) }, S.id === 'sign' ? 0.2 : 0.55);
   for (const I of INS) { const w = insW(f, I); if (w <= 0) continue; const t = ramp(f, I.a, I.b), look = A(I.loc, I.look), k = 1 - 0.14 * t;
     const pos = [look[0] + I.off[0] * k + 0.1 * (t - 0.5), look[1] + I.off[1], look[2] + I.off[2] * k];
     return { ...c, pos: lerp3(c.pos, pos, w), look: lerp3(c.look, look, w), fov: lerp(c.fov, I.fov, w), roll: lerp(c.roll || 0, 0, w), shadowAt: c.shadowAt, ins: w }; }
   return c;
 };
 // place changes dissolve over 8 frames: first frame of each shot that starts in a new place
-const XF = [98, 430, 724, 1062, 1388, 1486];
+const XF = [649, 724, 1062, 1388, 1486];
 export const xfadeAt = (f) => { for (const a of XF) if (f >= a && f < a + 8) return { from: a - 1, t: M.smooth((f - a + 0.5) / 8) }; return null; };
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const FGLENS = ['two2', 'rolf'];                                     // blur is rare (~13 % of frames in the references): only two medium shots get a lens
 export const dofAt = (f) => { const S = shotAt(f), c = camAt(f); return { focus: Math.min(dist(c.pos, c.look), 60), cinf: lerp(FGLENS.includes(S.id) ? 3 : 0, 8, c.ins || 0), near: FGLENS.includes(S.id) && !(c.ins > 0.3) ? 4 : 1 }; };
 export const worldAt = (f) => {
-  const S = shotAt(f), W = { loc: S.loc, lightName: S.light, snow: S.id === 'sleep' || S.id === 'shovel' || S.id === 'sign' ? 0.95 : 0.5 };
-  if (S.loc === 'strip') { W.plane = S.id === 'cabin' ? { x: 0, y: 0, z: -6, yaw: 0 } : { x: HPX, y: 0, z: HPZ, yaw: HY }; W.loaderOn = S.id === 'hook'; W.stairsOn = false; W.lift = 0; W.liftOn = false; W.cabin = S.id === 'cabin'; W.doorOpen = S.id === 'hook' ? (f < 62 ? 0 : f < 80 ? M.smooth(ramp(f, 62, 80)) : 1) : 0; }
-  if (S.loc === 'cem') { const t = ramp(f, 1687, 1799); W.skyPlane = f >= 1687 && f < 1830 ? { x: lerp(90, -70, M.smooth(ramp(f, 1687, 1830))), y: 20 + 6 * t, z: -70, pitch: 0.06 } : null; W.sign = S.id === 'thumb' ? 0 : ramp(f, 1890, 1922); }
+  const S = shotAt(f), W = { loc: wl(S), lightName: S.light, snow: S.id === 'sleep' || S.id === 'shovel' || S.id === 'sign' ? 0.95 : 0.5 };
+  W.plane = { x: HPX, y: 0, z: HPZ, yaw: HY };
+  W.doorOpen = f < 62 ? 0 : f < 80 ? M.smooth(ramp(f, 62, 80)) : f < 400 ? 1 : f < 430 ? 1 - M.smooth(ramp(f, 400, 430)) : 0;
+  const t = ramp(f, 1687, 1799); W.skyPlane = f >= 1687 && f < 1830 ? { x: lerp(90, -70, M.smooth(ramp(f, 1687, 1830))), y: 20 + 6 * t, z: -70, pitch: 0.06 } : null; W.sign = S.id === 'thumb' ? 0 : ramp(f, 1892, 1918);
   if (S.loc === 'ground') W.door = M.smooth(ramp(f, 1182, 1222));
   return W;
 };
@@ -230,21 +235,21 @@ const build = (f, T, depth) => {
         P(who, { seed: 20 + i, expr: wv ? 'grin' : 'dazed', R: wv ? 'wave' : 'hang', wv: f * 0.4 + i * 1.7, L: i % 2 ? 'hip' : 'hang', look: 0.5, bob: 0, tilt: 0, headTilt: Math.round(1.6 * Math.sin((f + i * 17) * 0.03)) }, [x, 0, z], { s: 0.98 }); });
       break; }
     case 'cabin': {
-      // the coffin has a pillow, a seat belt and a nap; the tourist is jammed against the ceiling with his suitcase on his lap
-      const pl = planeX(f), sh = 0.3 * Math.sin(f * 0.9) * (f > 690 ? 1 : 0);
-      F('cf', (p) => coffinCard(p, { shadow: 1, pillow: 1, belt: 1 }), [pl + 1.45, CABY + 0.27, CAB_Z + 0.55], 1.5, { order: 4, roll: sh * 0.03 });
-      zzz([pl + 1.0, CABY + 1.15, CAB_Z + 0.5], 662, 0.4);
-      P('sick', { seed: 41, expr: 'smile', R: 'hang', L: 'hang', look: 0.3 }, [pl + SEAT(1), CABY - 0.45 * 0.62, CAB_Z + 0.55], { s: 0.62, blob: false });
-      P('tourist', { seed: 5, expr: f < 676 ? 'shock' : 'pained', R: 'cross', L: 'cross', look: 0.5, tilt: -4, headTilt: nod(f, 649, 2, 0.2) }, [pl + SEAT(3) - 0.15, CABY - 0.45 * 0.7, CAB_Z + 0.55], { s: 0.7, blob: false });
-      F('sc', (p) => suitcaseCard(p), [pl + SEAT(3) + 0.15, CABY + 0.34, CAB_Z + 0.7], 0.45, { order: 6 });
-      if (f >= 662 && f < 700) excl([pl + SEAT(3), CABY + 1.4, CAB_Z + 0.55], 662, 30, 0.26);
+      // INSIDE the plane: the camera is in the aisle; seats, windows with sky, overhead bins. The coffin has two seats, a pillow and a seat belt, and is napping; the tourist is jammed in one seat with his suitcase.
+      const sx = (i) => -7.2 + 1.6 * i, zc = -0.55;
+      F('cf', (p) => coffinCard(p, { shadow: 1, pillow: 1, belt: 1 }), [(sx(4) + sx(5)) / 2, 0.5 + 0.162 * 1.9, zc], 1.9, { order: 4 });
+      zzz([(sx(4) + sx(5)) / 2 - 0.3, 1.9, zc], 662, 0.55);
+      P('sick', { seed: 41, expr: 'smile', R: 'hang', L: 'hang', look: 0.3 }, [sx(1), 0.5 - 0.45 * 0.95, zc], { s: 0.95, blob: false });
+      P('tourist', { seed: 5, expr: f < 676 ? 'shock' : 'pained', R: 'cross', L: 'cross', look: 0.5, tilt: -4, headTilt: nod(f, 649, 2, 0.2) }, [sx(3), 0.5 - 0.45 * 1.0, zc], { s: 1.0, blob: false });
+      F('sc', (p) => suitcaseCard(p), [sx(3) + 0.25, 0.95, zc + 0.15], 0.55, { order: 6 });
+      if (f >= 662 && f < 700) excl([sx(3), 2.2, zc], 662, 30, 0.3);
       break; }
     case 'wild': case 'seven': {
       const sv = S.id === 'seven';
-      rolf({ expr: sv ? 'dazed' : 'grin', R: 'point', look: -0.6, talk: 0 }, [-3.0, 0, -1.9]);
-      tourist({ expr: sv ? 'shock' : 'dazed', look: -0.6, R: sv ? 'cheek' : 'hang' }, [-2.0, 0, -1.8]);
-      if (sv) for (let i = 0; i < 7; i++) { const a = 784 + i * 16; if (f >= a) F('hm' + i, (p) => helmetCard(p, { glow: 0.5 + 0.5 * Math.sin(f * 0.1 + i) }), [SEVENX(i), 1.55, SEVENZ + 0.12], 0.26 * pop(f, a, 10), { order: 4 }); }
-      if (sv && f >= 800 && f < 860) excl([-2.0, 2.0, -1.8], 802, 30, 0.28);
+      rolf({ expr: sv ? 'dazed' : 'grin', L: 'point', look: 0.6, talk: 0 }, [4.7, 0, -1.9]);
+      tourist({ expr: sv ? 'shock' : 'dazed', look: 0.5, L: sv ? 'cheek' : 'hang' }, [5.7, 0, -1.8]);
+      if (sv) for (let i = 0; i < 7; i++) { const a = 784 + i * 16; if (f >= a) F('hm' + i, (p) => helmetCard(p, { glow: 0.5 + 0.5 * Math.sin(f * 0.1 + i) }), [SEVENX(i), 2.75 + 0.07 * Math.sin(f * 0.12 + i), SEVENZ + 0.1], 1.25 * pop(f, a, 10), { order: 4 }); }
+      if (sv && f >= 800 && f < 860) excl([5.7, 2.0, -1.8], 802, 30, 0.28);
       break; }
     case 'dig': {
       const t = Math.sin(f * 0.34), dz = -1.6;

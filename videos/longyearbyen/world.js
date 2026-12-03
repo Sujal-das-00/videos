@@ -15,7 +15,7 @@ export function build({ THREE, scene, add, tbox }) {
   const bas = (c, o = {}) => new THREE.MeshBasicMaterial({ color: c, ...o });
   const glow = (c, k = 3) => { const m = bas(c); m.color.multiplyScalar(k); return m; };
   const grp = (x) => { const g = new THREE.Group(); g.position.set(x, 0, 0); root.add(g); return g; };
-  const L = { strip: grp(0), cem: grp(500), ground: grp(1000), main: grp(1500) };
+  const L = { strip: grp(488), cem: grp(500), ground: grp(1000), main: grp(1500), cabin: grp(2000) };
   const put = (geo, mat, x, y, z, parent, o = {}) => add(geo, mat, x, y, z, parent, o);
   const cyl = (r0, r1, h, seg = 14) => new THREE.CylinderGeometry(r0, r1, h, seg);
   const R = P.rng(63);
@@ -81,7 +81,7 @@ export function build({ THREE, scene, add, tbox }) {
   const fjord = (parent) => { const w = put(new THREE.PlaneGeometry(1600, 90), col('#46689f'), 0, -0.45, -170, parent, { cast: false }); w.rotation.x = -Math.PI / 2; w.userData.ndSkip = true; return w; };
   const ground = (parent) => { const mat = lam(P.tex(snowTex(), 14, 14)); mat.map.wrapS = mat.map.wrapT = THREE.RepeatWrapping; mat.map.anisotropy = 8;
     const NS = 150, SZ = 130, geo = new THREE.PlaneGeometry(SZ, SZ, NS, NS), pa = geo.attributes.position, sm = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
-    for (let i = 0; i < pa.count; i++) { const wx = pa.getX(i), wz = -pa.getY(i) - 25, amp = 0.26 * sm((Math.hypot(wx, wz + 2) - 9) / 18); pa.setZ(i, amp * (Math.sin(wx * 0.21 + 1) * Math.cos(wz * 0.17) + 0.6 * Math.sin(wx * 0.47 + wz * 0.31) + 0.35 * Math.sin(wx * 0.11 - wz * 0.23))); }
+    for (let i = 0; i < pa.count; i++) { const wx = pa.getX(i), wz = -pa.getY(i) - 25, amp = 0.26 * sm((Math.min(Math.hypot(wx, wz + 2), Math.hypot(wx + 14, wz + 4) - 2.5) - 9) / 18); pa.setZ(i, amp * (Math.sin(wx * 0.21 + 1) * Math.cos(wz * 0.17) + 0.6 * Math.sin(wx * 0.47 + wz * 0.31) + 0.35 * Math.sin(wx * 0.11 - wz * 0.23))); }
     geo.computeVertexNormals(); const g1 = put(geo, mat, 0, 0, -25, parent, { cast: false }); g1.rotation.x = -Math.PI / 2; g1.userData.ndSkip = true;
     for (const [zc, dep] of [[-42.5, 165], [-357.5, 285]]) { const g = put(new THREE.PlaneGeometry(1600, dep), mat, 0, -0.3, zc, parent, { cast: false }); g.rotation.x = -Math.PI / 2; g.userData.ndSkip = true; } };
   // soft snow drifts (irregular, different sizes: no repeating pillows)
@@ -203,11 +203,11 @@ export function build({ THREE, scene, add, tbox }) {
     return g; };
 
   // =========================== STRIP (x = 0) ===========================  (deliberately sparse: ground, painted backdrop, the plane, the loader)
-  { const A = L.strip; ground(A); paintedRange(A);
+  { const A = L.strip;
     // smooth snow drifts (high-poly, same snow colour: they read as drifts, not rocks)
     { const items = []; for (const [x, z, w, h, d, rot] of [[-9, 3.5, 3.4, 0.55, 1.6, 0.2], [8, 4.0, 3.8, 0.6, 1.8, -0.3], [-3.5, 1.2, 1.7, 0.3, 0.9, 0.4], [4.4, 1.6, 1.4, 0.26, 0.8, -0.2], [-16, -2, 4.2, 0.8, 2.0, 0.1], [17, -3, 4.6, 0.9, 2.2, -0.1]]) items.push({ geo: new THREE.SphereGeometry(1, 28, 14), m: M4(x, -0.05, z, 0, rot, 0, w, h, d), c: '#ece6f8' });
       { const dm = put(mergeGeo(items), MAT.vc, 0, 0, 0, A, { cast: false }); dm.userData.ndSkip = true; } }
-    A.userData.plane = makePlane(A, false); A.userData.plane.position.set(0, 0, -6); A.userData.cab = makePlane(A, true); A.userData.cab.position.set(0, 0, -6);
+    A.userData.plane = makePlane(A, false); A.userData.plane.position.set(0, 0, -6);
     // the belt loader: a slanted rubber conveyor with yellow side rails, two legs and small wheels; built along local +x, foot at the origin, top 3.4 m away at the door sill
     A.userData.loader = new THREE.Group(); A.add(A.userData.loader); { const ld = A.userData.loader, sl = 0.16;
       const belt = (() => { const [c, g] = cv(256, 64); g.fillStyle = '#3a3a48'; g.fillRect(0, 0, 256, 64); for (let x = 0; x < 256; x += 16) { g.fillStyle = '#5a5a6c'; g.fillRect(x, 0, 6, 64); } return c; })();
@@ -232,12 +232,12 @@ export function build({ THREE, scene, add, tbox }) {
     // crosses: white (self-lit, so they stay white in any grade), irregular spacing and a slight lean, none behind the cast. THE SEVEN MINERS: a row to the left, taller, big gold plates, lanterns.
     { const items = []; const cross = (x, z, s, lean, plate) => { const L0 = lean; items.push(bx(x, 0.9 * s, z, 0.15, 1.8 * s, 0.15, '#fff6ee', 0, 0, L0), bx(x + Math.sin(L0) * 0.4 * s, 1.3 * s, z, 0.82 * s, 0.14, 0.15, '#fff6ee', 0, 0, L0), bx(x, 1.84 * s, z, 0.22, 0.08, 0.22, '#ffffff', 0, 0, L0));
         if (plate) items.push(bx(x, 0.72 * s, z + 0.09, 0.46, 0.34, 0.05, '#f2c230')); };
-      const blocked = (x, z) => (x > -11 && x < -3.6 && z > -4.2 && z < -0.6) || (Math.abs(x) < 3.3 && z > -7.2) || (x > 0 && x < 5.6 && z > -3.1 && z < -1.6);   // hut footprint, the seven/dig area, the tourist's walking corridor
-      for (let i = 0; i < 46; i++) { const x = (R() - 0.5) * 30, z = -0.6 - R() * 9.4; if (blocked(x, z)) continue; cross(x, z, 0.78 + R() * 0.3, (R() - 0.5) * 0.16, false); }
-      for (let i = 0; i < 7; i++) { const x = -4.5 - 0.95 * i, z = -3.2; cross(x, z, 1.12, (R() - 0.5) * 0.05, true); put(new THREE.SphereGeometry(0.13, 8, 6), glow('#ffd070', 2.6), x, 2.35, z, A, { cast: false }); put(cyl(0.015, 0.015, 0.3, 4), col('#3a3550'), x, 2.18, z, A, { cast: false }); }
+      const blocked = (x, z) => (x < 3.4) || (x > 3.4 && x < 13 && z > -4.2 && z < -0.6) || (x > 0 && x < 5.6 && z > -3.1 && z < -1.6);   // hut footprint, the seven/dig area, the tourist's walking corridor
+      for (let i = 0; i < 40; i++) { const x = (R() - 0.2) * 22, z = -0.6 - R() * 9.4; if (blocked(x, z)) continue; cross(x, z, 0.78 + R() * 0.3, (R() - 0.5) * 0.16, false); }
+      for (let i = 0; i < 7; i++) { const x = 6.2 + 0.95 * i, z = -3.2; cross(x, z, 1.12, (R() - 0.5) * 0.05, true); }
       put(mergeGeo(items), MAT.vcb, 0, 0, 0, A); }
     { const items = []; const fence = (x0, x1, z) => { for (let x = x0; x <= x1; x += 0.9) items.push(bx(x, 0.5, z, 0.2, 1.0, 0.08, '#fff6ee')); items.push(bx((x0 + x1) / 2, 0.8, z, x1 - x0, 0.1, 0.08, '#fff6ee'), bx((x0 + x1) / 2, 0.3, z, x1 - x0, 0.1, 0.08, '#fff6ee')); };
-      fence(-15, 15, -10.8); const fm = put(mergeGeo(items), MAT.vcb, 0, 0, 0, A, { cast: false }); fm.userData.ndSkip = true; }                                                                                      // fence: no ink pass (thin pickets alias into stripes)
+      fence(-3.5, 15, -10.8); const fm = put(mergeGeo(items), MAT.vcb, 0, 0, 0, A, { cast: false }); fm.userData.ndSkip = true; }                                                                                      // fence: no ink pass (thin pickets alias into stripes)
     // Rolf's hut (centred, behind the cast): red boards, white trim, blue door at the left, warm window at the right, GRAVEDIGGER sign standing on the roof, a chalk board "GRAVES DUG: 0"
     const HZ = -4.8; put(tbox(4.6, 3.0, 2.8, 3), lam(P.tex(boardsTex('#e0583a', '#a03a28'), 1, 1)), 0, 1.5, HZ, A); gableRoof(A, 0, 3.0, HZ, 2.8, 4.6, 1.0, Math.PI / 2, false, '#e0583a');
     put(tbox(1.8, 0.08, 0.7, 1), col('#8a5a34'), -1.6, 2.15, HZ + 1.75, A, { cast: false }).rotation.x = 0.12; for (const sx of [-2.4, -0.9]) put(tbox(0.1, 2.15, 0.1, 1), col('#8a5a34'), sx, 1.07, HZ + 1.95, A, { cast: false });
@@ -248,12 +248,25 @@ export function build({ THREE, scene, add, tbox }) {
     A.userData.hang = new THREE.Group(); A.userData.hang.position.set(0, 3.45, HZ + 0.9); A.add(A.userData.hang); signPlane('GRAVEDIGGER', '#f4f1ea', '#241726', 2.7, 0.58, 0, 0.22, 0.12, A.userData.hang, 768, 160);
     put(tbox(0.1, 0.5, 0.1, 1), col('#3a3550'), -1.3, -0.1, 0, A.userData.hang); put(tbox(0.1, 0.5, 0.1, 1), col('#3a3550'), 1.3, -0.1, 0, A.userData.hang);
     for (let i = 0; i < 3; i++) put(tbox(0.07, 1.5, 0.05, 1), col('#8a5a34'), 2.5 + i * 0.12, 0.8, HZ + 1.47, A, { cast: false }).rotation.z = -0.12;   // spare shovels against the wall
-    drifts(A, [[-1.2, -3.3, 1.6, 0.34, 0.7, 0.1], [1.5, -3.35, 1.4, 0.3, 0.6, -0.1], [-2.6, -1.0, 1.2, 0.35, 0.8, 0.3], [3.0, -1.3, 1.5, 0.4, 0.9, -0.2], [-7.5, 1.0, 2.6, 0.55, 1.4], [6.8, 0.5, 2.2, 0.5, 1.2], [-1.2, 2.2, 1.0, 0.3, 0.7], [11, -4, 3.2, 0.7, 1.6], [-13, -5, 3.0, 0.7, 1.6], [0, -9.5, 4.0, 0.8, 1.6]]);
-    // the roadside welcome sign for the last shot (rises out of the snow)
-    { const sg = new THREE.Group(); sg.position.set(4.2, 0, -19.5); A.add(sg); A.userData.signG = sg; for (const x of [-3.6, 3.6]) put(tbox(0.3, 5.4, 0.3, 1), col('#3a3550'), x, 2.7, 0, sg);
-      put(tbox(8.6, 4.4, 0.3, 2), col('#f4f1ea'), 0, 3.6, -0.05, sg); signPlane('LONGYEARBYEN', '#2a5da8', '#ffffff', 8.0, 2.3, 0, 4.4, 0.13, sg, 1024, 296); signPlane('NORWAY', '#d6453a', '#ffffff', 5.0, 1.3, 0, 2.6, 0.13, sg, 640, 160); }
+    drifts(A, [[-1.2, -3.3, 1.6, 0.34, 0.7, 0.1], [1.5, -3.35, 1.4, 0.3, 0.6, -0.1], [-2.6, -1.0, 1.2, 0.35, 0.8, 0.3], [3.0, -1.3, 1.5, 0.4, 0.9, -0.2], [6.8, 0.5, 2.2, 0.5, 1.2], [-1.2, 2.2, 1.0, 0.3, 0.7], [13, -4, 3.2, 0.7, 1.6], [3, -9.5, 4.0, 0.8, 1.6]]);
+    // the welcome sign for the last shot: LONGYEARBYEN / NORWAY on a tall board BEHIND the cemetery fence, posts behind the board, high enough to clear the hut roof
+    { const sg = new THREE.Group(); sg.position.set(0, 0, -11.8); A.add(sg); A.userData.signG = sg; for (const x of [-3.8, 3.8]) put(tbox(0.3, 7.6, 0.3, 1), col('#3a3550'), x, 3.8, -0.4, sg);
+      put(tbox(8.8, 4.6, 0.3, 2), col('#f4f1ea'), 0, 5.4, -0.05, sg); signPlane('LONGYEARBYEN', '#2a5da8', '#ffffff', 8.2, 2.3, 0, 6.3, 0.13, sg, 1024, 296); signPlane('NORWAY', '#d6453a', '#ffffff', 5.0, 1.3, 0, 4.2, 0.13, sg, 640, 160); }
     A.userData.sky = makePlane(A, false); A.userData.sky.scale.setScalar(1.6);
     A.userData.snow = flakes(A, 170, { x0: -12, x1: 12, y1: 8, z0: -22, z1: 9 }, 0.012); }
+
+  // =========================== CABIN INTERIOR (x = 2000): camera inside the plane, in the aisle, looking across at the seats, windows and overhead bins ===========================
+  { const A = L.cabin, RR = 2.3, CYI = 1.7;
+    const shell = put(new THREE.CylinderGeometry(RR, RR, 20, 44, 1, true), col('#efe6d2', { side: THREE.DoubleSide }), 0, CYI, 0, A, { cast: false }); shell.rotation.z = Math.PI / 2; shell.userData.ndSkip = true;
+    put(tbox(20, 0.12, 3.0, 2), col('#707792'), 0, -0.06, 0, A, { cast: false }); put(tbox(20, 0.03, 0.8, 2), col('#a8404a'), 0, 0.02, 0.35, A, { cast: false });                       // floor + aisle carpet
+    const sky = (() => { const [c, g] = cv(128, 192); const gr = g.createLinearGradient(0, 0, 0, 192); gr.addColorStop(0, '#6fa6ee'); gr.addColorStop(1, '#d8ecff'); g.fillStyle = gr; g.fillRect(0, 0, 128, 192); for (const [x, y, r] of [[30, 120, 34], [78, 138, 40], [104, 108, 26]]) { g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.ellipse(x, y, r, r * 0.55, 0, 0, 7); g.fill(); } return c; })();
+    const seats = [], X0 = -7.2; for (let i = 0; i < 10; i++) { const x = X0 + 1.6 * i; seats.push(bx(x, 0.25, -1.0, 1.1, 0.5, 1.0, '#2a5da8'), bx(x - 0.5, 0.95, -1.0, 0.2, 1.3, 1.0, '#2a5da8'), bx(x - 0.5, 1.7, -1.0, 0.24, 0.3, 0.6, '#f6f7fc'), bx(x, 0.52, -1.52, 1.1, 0.06, 0.06, '#c9ccd8'));   // seat, tall backrest, white headrest
+      put(new THREE.PlaneGeometry(0.62, 0.86), new THREE.MeshBasicMaterial({ map: P.tex(sky, 1, 1) }), x, 2.0, -2.26, A, { cast: false });                                                 // window with sky + cloud
+      put(tbox(0.78, 1.02, 0.06, 1), col('#f2ead8'), x, 2.0, -2.3, A, { cast: false }); }
+    put(mergeGeo(seats), MAT.vc, 0, 0, 0, A, { cast: false });
+    put(tbox(20, 0.6, 0.85, 2), col('#e6dcc4'), 0, 3.15, -1.55, A, { cast: false });                                                                                            // overhead bin
+    put(tbox(20, 0.05, 0.34, 1), glow('#fff4d8', 1.6), 0, 3.92, -0.5, A, { cast: false });                                                                                        // ceiling light strip
+    for (let i = 0; i < 10; i++) put(tbox(0.4, 0.05, 0.22, 1), bas('#2a2f46'), X0 + 1.6 * i, 2.9, -1.1, A, { cast: false }); }                                                       // reading lights
 
   // =========================== GROUND (x = 1000): the permafrost cut-away ===========================
   { const A = L.ground, BW = 16, TOPH = 0.9;
@@ -293,15 +306,16 @@ export function build({ THREE, scene, add, tbox }) {
   // ------------------------------------------------------------------ per-frame update ----------------------------------------------------------
   const HALO = { dusk: ['#ffbe80', 0.5], eerie: ['#c890e0', 0.7], gold: ['#ffe2a0', 1.0], blue: ['#7f98ff', 0.35] };
   return { update: (S, f = 0) => {
-    for (const [k, g] of Object.entries(L)) g.visible = k === (S.loc || 'strip');
-    const loc = S.loc || 'strip';
-    if (loc === 'cem') { const [h, mo] = L[loc].userData.halo, hc = HALO[S.lightName] || HALO.dusk; h.material.color.set(hc[0]); h.material.opacity = hc[1]; mo.visible = S.lightName === 'blue'; }
-    if (loc === 'strip') { const A = L.strip, pl = A.userData.plane, p = S.plane || { x: 0, y: 0, pitch: 0 }; const cb = A.userData.cab; pl.visible = !S.cabin; cb.visible = !!S.cabin; pl.position.set(p.x, p.y, p.z ?? -6); pl.rotation.set(0, p.yaw || 0, p.pitch || 0); cb.position.set(p.x, p.y, -6); A.userData.loader.visible = !!S.loaderOn; A.userData.loader.position.set(-1.76, 0, -2.42); A.userData.loader.rotation.y = 0.5; A.userData.stairs.visible = !!S.stairsOn; A.userData.stairs.position.set(-0.53, 0, -3.09); A.userData.stairs.rotation.y = 0.5;
-      pl.traverse((o) => { if (o.userData.prop) o.rotation.x = f * 0.9; if (o.userData.doorPanel) { const k = Math.max(0.04, 1 - (S.doorOpen || 0)); o.scale.y = k; o.position.y = 2.275 - 0.775 * k; } }); A.userData.lift.visible = !!S.liftOn; A.userData.lift.position.y = S.lift || 0; { const h = Math.max(0.25, S.lift || 0), ang = Math.atan2(1.0, h), Lb = Math.hypot(h, 1.0); A.userData.lift.children.slice(1, 5).forEach((b, i) => { b.scale.y = Lb; b.position.y = -(S.lift || 0) / 2; b.rotation.z = (i % 2 ? -1 : 1) * ang; }); }
-      A.userData.snow(f, 0.8); }
-    if (loc === 'cem') { const A = L.cem, sp = S.skyPlane; A.userData.sky.visible = !!sp; if (sp) { A.userData.sky.position.set(sp.x, sp.y, sp.z); A.userData.sky.rotation.z = sp.pitch || 0; A.userData.sky.rotation.y = Math.PI; }
-      { const k = clamp(S.sign ?? 0), g = A.userData.signG; g.scale.setScalar(Math.max(0.001, M.back(k))); g.visible = k > 0.001; }
-      A.userData.hang.rotation.z = 0.03 * Math.sin(f * 0.045); A.userData.hang.rotation.x = 0.015 * Math.sin(f * 0.037); A.userData.snow(f, S.snow ?? 0.5); }
+    const loc = S.loc || 'field', fld = loc === 'field';
+    for (const [k, g] of Object.entries(L)) g.visible = fld ? (k === 'strip' || k === 'cem') : k === loc;
+    if (fld) {
+      { const [h, mo] = L.cem.userData.halo, hc = HALO[S.lightName] || HALO.dusk; h.material.color.set(hc[0]); h.material.opacity = hc[1]; mo.visible = S.lightName === 'blue'; }
+      { const A = L.strip, pl = A.userData.plane, p = S.plane || { x: 1.2, y: 0, z: -7, yaw: -1.07 }; pl.position.set(p.x, p.y, p.z ?? -7); pl.rotation.set(0, p.yaw || 0, p.pitch || 0);
+        pl.traverse((o) => { if (o.userData.prop) o.rotation.x = f * 0.9; if (o.userData.doorPanel) { const k = Math.max(0.04, 1 - (S.doorOpen || 0)); o.scale.y = k; o.position.y = 2.275 - 0.775 * k; } });
+        A.userData.loader.visible = true; A.userData.loader.position.set(-1.76, 0, -2.42); A.userData.loader.rotation.y = 0.5; A.userData.stairs.visible = false; A.userData.lift.visible = false; A.userData.snow(f, 0.8); }
+      { const A = L.cem, sp = S.skyPlane; A.userData.sky.visible = !!sp; if (sp) { A.userData.sky.position.set(sp.x, sp.y, sp.z); A.userData.sky.rotation.z = sp.pitch || 0; A.userData.sky.rotation.y = Math.PI; }
+        { const k = clamp(S.sign ?? 0), g = A.userData.signG; g.scale.setScalar(Math.max(0.001, M.back(k))); g.visible = k > 0.001; }
+        A.userData.hang.rotation.z = 0.03 * Math.sin(f * 0.045); A.userData.hang.rotation.x = 0.015 * Math.sin(f * 0.037); A.userData.snow(f, S.snow ?? 0.5); } }
     if (loc === 'ground') { const A = L.ground; A.userData.door.rotation.y = -(S.door || 0) * 1.9; A.userData.snow(f, 0.7);
       for (const { m, base, geo, k } of A.userData.aurora) { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = base[i * 3], y = base[i * 3 + 1]; p.setZ(i, 2 * Math.sin(x * 0.18 + f * 0.03 + k * 2)); p.setY(i, y + 0.9 * Math.sin(x * 0.12 + f * 0.022 + k)); } p.needsUpdate = true; } }
   } };
